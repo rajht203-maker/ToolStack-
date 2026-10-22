@@ -38,12 +38,10 @@ export { getFriendlyAuthErrorMessage } from '../utils/authErrors';
 // Initialize or reuse Firebase App instance
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Initialize Firestore with forced HTTP long polling to eliminate WebSocket drops and connection errors in iframes, proxies, and preview environments
+// Initialize Firestore with custom database ID
 let firestoreDb;
 try {
-  firestoreDb = initializeFirestore(app, {
-    experimentalForceLongPolling: true,
-  }, firebaseConfig.firestoreDatabaseId);
+  firestoreDb = initializeFirestore(app, {}, firebaseConfig.firestoreDatabaseId);
 } catch {
   firestoreDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 }

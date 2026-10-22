@@ -8,6 +8,7 @@ import { InFeedAd } from '../ads/InFeedAd';
 import { IconRenderer } from '../common/IconRenderer';
 import { ProblemSolverBar } from '../common/ProblemSolverBar';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import { HOMEPAGE_FAQS } from '../../utils/seoConfig';
 import { 
   getMostPopularTools, 
@@ -34,7 +35,12 @@ import {
   RotateCcw,
   TrendingUp,
   FolderTree,
-  ChevronRight
+  ChevronRight,
+  Tag,
+  ArrowUpDown,
+  Clock,
+  Heart,
+  SlidersHorizontal
 } from 'lucide-react';
 
 interface HomePageProps {
@@ -56,6 +62,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const { activeColors, openThemeModal, themeSettings } = useTheme();
   const { tools, categories, disabledTools } = useTools();
+  const { favorites, history } = useAuth();
 
   const activeTools = useMemo(() => {
     return tools.filter(t => !disabledTools.includes(t.id));
@@ -67,6 +74,24 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [popularityLimit, setPopularityLimit] = useState<number>(8);
   const [clickEventCounter, setClickEventCounter] = useState<number>(0);
   const [resetConfirmToast, setResetConfirmToast] = useState<boolean>(false);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<'popular' | 'name-asc' | 'name-desc' | 'category' | 'newest'>('popular');
+  const [favoritesOnly, setFavoritesOnly] = useState<boolean>(false);
+
+  const POPULAR_TAGS = useMemo(() => [
+    'pdf',
+    'compress',
+    'image',
+    'calculator',
+    'converter',
+    'developer',
+    'json',
+    'security',
+    'text',
+    'qr',
+    'finance',
+    'seo'
+  ], []);
 
   // Subscribe to live tool click events so popular ranking updates immediately
   useEffect(() => {
@@ -108,21 +133,42 @@ export const HomePage: React.FC<HomePageProps> = ({
     setTimeout(() => setResetConfirmToast(false), 2500);
   };
 
-  // Filter tools
+  // Filter tools with category, tags, member-only, favorites-only, search and sorting
   const filteredTools = useMemo(() => {
-    return activeTools.filter((tool) => {
+    const filtered = activeTools.filter((tool) => {
       if (memberOnlyFilter && !tool.requiresAuth) return false;
-      const matchesCat = !selectedCategory || tool.category === selectedCategory;
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        tool.name.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        tool.tags.some(t => t.toLowerCase().includes(q));
+      if (favoritesOnly && !favorites.some(f => f.toolId === tool.id)) return false;
+      if (selectedCategory && tool.category !== selectedCategory) return false;
+      if (selectedTag && !tool.tags.some(t => t.toLowerCase() === selectedTag.toLowerCase())) return false;
 
-      return matchesCat && matchesSearch;
+      const q = searchQuery.toLowerCase().trim();
+      if (q) {
+        const matchesSearch =
+          tool.name.toLowerCase().includes(q) ||
+          tool.description.toLowerCase().includes(q) ||
+          tool.tags.some(t => t.toLowerCase().includes(q));
+        if (!matchesSearch) return false;
+      }
+
+      return true;
     });
-  }, [activeTools, selectedCategory, searchQuery, memberOnlyFilter]);
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'name-asc') {
+        return a.name.localeCompare(b.name);
+      }
+      if (sortBy === 'name-desc') {
+        return b.name.localeCompare(a.name);
+      }
+      if (sortBy === 'category') {
+        return a.category.localeCompare(b.category) || a.name.localeCompare(b.name);
+      }
+      if (sortBy === 'newest') {
+        return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || a.name.localeCompare(b.name);
+      }
+      return (b.popular ? 1 : 0) - (a.popular ? 1 : 0);
+    });
+  }, [activeTools, selectedCategory, searchQuery, memberOnlyFilter, favoritesOnly, selectedTag, sortBy, favorites]);
 
   // Top 40 indexable tools (featured for high value and AdSense compliance)
   const top40Tools = useMemo(() => getIndexableTools(), []);
@@ -440,6 +486,118 @@ export const HomePage: React.FC<HomePageProps> = ({
               <span>{cat.name}</span>
             </button>
           ))}
+        </div>
+
+        {/* Recently Used Tools Bar (if history exists) */}
+        {history && history.length > 0 && (
+          <div className="mt-4 p-3 bg-slate-100/70 dark:bg-slate-800/50 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center gap-3 overflow-x-auto scrollbar-none text-xs">
+            <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 shrink-0 uppercase tracking-wider text-[10px]">
+              <Clock className="w-3.5 h-3.5 text-indigo-500" />
+              Recent:
+            </span>
+            <div className="flex items-center gap-2">
+              {history.slice(0, 4).map((h) => {
+                const matchedTool = activeTools.find(t => t.id === h.toolId);
+                return (
+                  <button
+                    key={h.id}
+                    onClick={() => {
+                      if (matchedTool) handleToolSelection(matchedTool);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-700 dark:text-slate-200 text-xs font-semibold shrink-0 transition-colors flex items-center gap-1 shadow-2xs"
+                  >
+                    <span>{h.toolName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Tag Discovery Bar */}
+        <div className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
+          <span className="font-bold text-slate-400 dark:text-slate-500 flex items-center gap-1 shrink-0 uppercase tracking-wider text-[10px] pr-1">
+            <Tag className="w-3 h-3 text-indigo-500" />
+            Tags:
+          </span>
+          {POPULAR_TAGS.map((tag) => (
+            <button
+              key={tag}
+              onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                selectedTag === tag
+                  ? 'bg-indigo-600 text-white shadow-xs font-bold'
+                  : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-transparent'
+              }`}
+            >
+              #{tag}
+            </button>
+          ))}
+          {selectedTag && (
+            <button
+              onClick={() => setSelectedTag(null)}
+              className="text-xs text-rose-500 hover:underline font-semibold ml-1 shrink-0"
+            >
+              Clear Tag
+            </button>
+          )}
+        </div>
+
+        {/* Filter & Sort Toolbar */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly(!favoritesOnly)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                favoritesOnly
+                  ? 'bg-rose-500 text-white shadow-xs'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-rose-300'
+              }`}
+              title="Show only bookmarked favorite tools"
+            >
+              <Heart className={`w-3.5 h-3.5 ${favoritesOnly ? 'fill-current' : 'text-rose-500'}`} />
+              <span>Favorites Only</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${favoritesOnly ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800'}`}>
+                {favorites.length}
+              </span>
+            </button>
+
+            {(selectedTag || favoritesOnly || selectedCategory || searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTag(null);
+                  setFavoritesOnly(false);
+                  onSelectCategory(null);
+                  setSearchQuery('');
+                  setMemberOnlyFilter(false);
+                }}
+                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline font-medium"
+              >
+                Reset all filters
+              </button>
+            )}
+          </div>
+
+          {/* Sort By Dropdown */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
+              <ArrowUpDown className="w-3.5 h-3.5" />
+              <span>Sort:</span>
+            </span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+            >
+              <option value="popular">Most Popular</option>
+              <option value="name-asc">Name (A – Z)</option>
+              <option value="name-desc">Name (Z – A)</option>
+              <option value="category">Category</option>
+              <option value="newest">Newest</option>
+            </select>
+          </div>
         </div>
 
         {/* Tools Grid */}
