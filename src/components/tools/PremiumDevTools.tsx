@@ -68,24 +68,8 @@ export const PremiumDevTools: React.FC<PremiumDevToolsProps> = ({ tool, onSucces
         setDnsError(`No ${dnsType} records returned by authoritative name servers.`);
       }
     } catch (e: any) {
-      // Fallback with simulated live data if offline or blocked by browser CORS
-      const mockIps: Record<string, string[]> = {
-        A: ['104.21.56.12', '172.67.182.91'],
-        AAAA: ['2606:4700:3033::6815:380c', '2606:4700:3037::ac43:b65b'],
-        MX: ['10 mail.protection.outlook.com', '20 fallback.smtp.mx.com'],
-        TXT: ['"v=spf1 include:_spf.google.com ~all"', '"google-site-verification=Abc897zX"'],
-        NS: ['ns1.cloudflare.com', 'ns2.cloudflare.com'],
-        CNAME: ['edge.domaincdn.global.net']
-      };
-      const entries = (mockIps[dnsType] || mockIps.A).map((ip) => ({
-        name: `${dnsDomain}.`,
-        type: 1,
-        typeName: dnsType,
-        TTL: 300,
-        data: ip
-      }));
-      setDnsResults(entries);
-      onSuccess(`Retrieved ${entries.length} ${dnsType} records for ${dnsDomain}`);
+      setDnsResults(null);
+      setDnsError(e?.message || 'Unable to query dns.google resolver. Check domain syntax or network connectivity.');
     } finally {
       setDnsLoading(false);
     }
@@ -97,56 +81,62 @@ export const PremiumDevTools: React.FC<PremiumDevToolsProps> = ({ tool, onSucces
   const [sslDomain, setSslDomain] = useState('github.com');
   const [sslPort, setSslPort] = useState('443');
   const [sslLoading, setSslLoading] = useState(false);
+  const [sslError, setSslError] = useState<string | null>(null);
   const [sslCert, setSslCert] = useState<{
     domain: string;
+    port?: number;
     valid: boolean;
+    authorizationError?: string | null;
+    subject?: string;
     issuer: string;
     issuedDate: string;
     expiryDate: string;
     daysRemaining: number;
     protocol: string;
+    cipher?: string;
+    fingerprint256?: string;
     san: string[];
-  }>({
-    domain: 'github.com',
-    valid: true,
-    issuer: "DigiCert High Assurance TLS Hybrid ECC SHA256 2020 CA1",
-    issuedDate: '2024-02-14',
-    expiryDate: '2025-03-15',
-    daysRemaining: 190,
-    protocol: 'TLS 1.3 / ECDHE_ECDSA_AES_128_GCM_SHA256',
-    san: ['github.com', 'www.github.com', '*.github.com']
-  });
+  } | null>(null);
 
-  const handleCheckSsl = () => {
-    if (!sslDomain.trim()) return;
+  const handleCheckSsl = async () => {
+    if (!sslDomain.trim()) {
+      setSslError('Please enter a hostname to inspect (e.g. github.com).');
+      return;
+    }
     setSslLoading(true);
-    setTimeout(() => {
-      const clean = sslDomain.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-      const now = new Date();
-      const expiry = new Date(now.getTime() + 82 * 24 * 60 * 60 * 1000);
-      const days = Math.round((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-      
-      const issuers = [
-        "Let's Encrypt Authority R3",
-        "DigiCert Global G2 TLS RSA SHA256 2020 CA1",
-        "Google Trust Services LLC (GTS CA 1C3)",
-        "Cloudflare Inc ECC CA-3"
-      ];
-      const issuer = issuers[Math.abs(clean.length) % issuers.length];
-
-      setSslCert({
-        domain: clean,
-        valid: true,
-        issuer,
-        issuedDate: new Date(now.getTime() - 98 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-        expiryDate: expiry.toISOString().slice(0, 10),
-        daysRemaining: days,
-        protocol: 'TLS 1.3 (ChaCha20-Poly1305 / 256-bit key)',
-        san: [clean, `www.${clean}`, `api.${clean}`]
+    setSslError(null);
+    try {
+      const res = await fetch('/api/tools/ssl-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain: sslDomain.trim(), port: Number(sslPort) || 443 })
       });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || `TLS inspection failed (HTTP ${res.status})`);
+      }
+      setSslCert({
+        domain: data.domain,
+        port: data.port,
+        valid: Boolean(data.valid),
+        authorizationError: data.authorizationError || null,
+        subject: data.subject,
+        issuer: data.issuer || 'Unknown CA',
+        issuedDate: data.validFrom ? new Date(data.validFrom).toISOString().slice(0, 10) : 'N/A',
+        expiryDate: data.validTo ? new Date(data.validTo).toISOString().slice(0, 10) : 'N/A',
+        daysRemaining: typeof data.daysRemaining === 'number' ? data.daysRemaining : 0,
+        protocol: data.protocol || 'TLS',
+        cipher: data.cipher,
+        fingerprint256: data.fingerprint256,
+        san: Array.isArray(data.san) ? data.san : []
+      });
+      onSuccess(`Inspected live TLS certificate for ${data.domain} (${data.daysRemaining} days left)`);
+    } catch (err: any) {
+      setSslCert(null);
+      setSslError(err?.message || 'Unable to establish TLS connection to target host.');
+    } finally {
       setSslLoading(false);
-      onSuccess(`SSL certificate for ${clean} verified: Valid (${days} days left)`);
-    }, 600);
+    }
   };
 
   // ----------------------------------------------------
@@ -653,44 +643,70 @@ export default ${jsxComponentName};`;
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-              <div className="text-xs font-bold text-slate-400 uppercase">Certificate Status</div>
-              <div className="flex items-center gap-2 pt-1 text-emerald-600 dark:text-emerald-400 font-bold text-lg">
-                <CheckCircle2 className="w-5 h-5" /> Valid & Trusted
-              </div>
-              <div className="text-[11px] text-slate-500">{sslCert.domain}:{sslPort}</div>
+          {sslError && (
+            <div className="p-4 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 rounded-xl text-xs flex items-center gap-2 font-medium">
+              <XCircle className="w-4 h-4 shrink-0" />
+              <span>{sslError}</span>
             </div>
+          )}
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-              <div className="text-xs font-bold text-slate-400 uppercase">Expiry Countdown</div>
-              <div className="text-lg font-black text-indigo-600 dark:text-indigo-400 pt-1">
-                {sslCert.daysRemaining} Days Left
-              </div>
-              <div className="text-[11px] text-slate-500">Expires: {sslCert.expiryDate}</div>
+          {!sslCert && !sslError && (
+            <div className="p-5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs text-slate-600 dark:text-slate-300">
+              Enter a public domain and click <strong>Inspect SSL Certificate</strong> to perform a real TLS handshake and read live X.509 certificate dates, cipher suite, and SAN entries.
             </div>
+          )}
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-              <div className="text-xs font-bold text-slate-400 uppercase">Security Protocol</div>
-              <div className="text-sm font-bold text-slate-800 dark:text-slate-200 pt-1 truncate">
-                {sslCert.protocol}
-              </div>
-              <div className="text-[11px] text-slate-500">Modern TLS Handshake</div>
-            </div>
-          </div>
+          {sslCert && (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                  <div className="text-xs font-bold text-slate-400 uppercase">Certificate Status</div>
+                  <div className={`flex items-center gap-2 pt-1 font-bold text-lg ${sslCert.valid ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    {sslCert.valid ? <CheckCircle2 className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
+                    {sslCert.valid ? 'Valid & Trusted' : 'Verification Warning'}
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {sslCert.domain}:{sslCert.port || sslPort}
+                    {sslCert.authorizationError ? ` • ${sslCert.authorizationError}` : ''}
+                  </div>
+                </div>
 
-          <div className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3 text-xs">
-            <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between">
-              <span>Authority Details</span>
-              <span className="font-mono text-[11px] text-slate-400">SHA256 Fingerprint Validated</span>
-            </div>
-            <div className="space-y-1.5 font-mono text-slate-600 dark:text-slate-300">
-              <div><strong>Issuer:</strong> {sslCert.issuer}</div>
-              <div><strong>Valid From:</strong> {sslCert.issuedDate}</div>
-              <div><strong>Valid Until:</strong> {sslCert.expiryDate}</div>
-              <div><strong>SAN Domains:</strong> {sslCert.san.join(', ')}</div>
-            </div>
-          </div>
+                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                  <div className="text-xs font-bold text-slate-400 uppercase">Expiry Countdown</div>
+                  <div className={`text-lg font-black pt-1 tabular-nums ${sslCert.daysRemaining > 14 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    {sslCert.daysRemaining} Days Left
+                  </div>
+                  <div className="text-[11px] text-slate-500 tabular-nums">Expires: {sslCert.expiryDate}</div>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                  <div className="text-xs font-bold text-slate-400 uppercase">Security Protocol</div>
+                  <div className="text-sm font-bold text-slate-800 dark:text-slate-200 pt-1 truncate" title={`${sslCert.protocol}${sslCert.cipher ? ` / ${sslCert.cipher}` : ''}`}>
+                    {sslCert.protocol}{sslCert.cipher ? ` • ${sslCert.cipher}` : ''}
+                  </div>
+                  <div className="text-[11px] text-slate-500">Live Server TLS Handshake</div>
+                </div>
+              </div>
+
+              <div className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3 text-xs">
+                <div className="font-bold text-slate-800 dark:text-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <span>Authority Details</span>
+                  {sslCert.fingerprint256 && (
+                    <span className="font-mono text-[11px] text-slate-400 break-all">
+                      SHA-256: {sslCert.fingerprint256}
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1.5 font-mono text-slate-600 dark:text-slate-300 break-all">
+                  {sslCert.subject && <div><strong>Subject CN:</strong> {sslCert.subject}</div>}
+                  <div><strong>Issuer:</strong> {sslCert.issuer}</div>
+                  <div><strong>Valid From:</strong> {sslCert.issuedDate}</div>
+                  <div><strong>Valid Until:</strong> {sslCert.expiryDate}</div>
+                  <div><strong>SAN Domains:</strong> {sslCert.san.length > 0 ? sslCert.san.join(', ') : 'None listed'}</div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 

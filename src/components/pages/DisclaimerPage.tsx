@@ -112,11 +112,11 @@ export const DisclaimerPage: React.FC<DisclaimerPageProps> = ({ onGoHome }) => {
             <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
               <ShieldAlert className="w-5 h-5" />
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                2. Client-Side Data &amp; Lossless Guarantee Disclaimer
+                2. File Processing &amp; Data Responsibility Disclaimer
               </h2>
             </div>
             <p>
-              All file processing on ToolStack executes locally within your browser. ToolStack does not back up, store, or recover user files. You are solely responsible for retaining original copies of documents and image assets prior to processing. ToolStack is not liable for data loss, accidental file replacement, or browser crashes during processing of unusually large files.
+              Core document, image, and calculator utilities execute locally within your browser without server-side file storage or backups. Explicitly labeled AI tools forward submitted prompt text to our backend Gemini API route to generate output, and live network diagnostics check public hostnames you specify. You are solely responsible for keeping original copies of your documents prior to editing. ToolStack is not liable for data loss or browser memory limits when processing very large files.
             </p>
           </div>
 
@@ -124,14 +124,14 @@ export const DisclaimerPage: React.FC<DisclaimerPageProps> = ({ onGoHome }) => {
             <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
               <DollarSign className="w-5 h-5" />
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                3. Advertising &amp; Affiliate Disclosure
+                3. Advertising Disclosure
               </h2>
             </div>
             <p>
-              ToolStack is financed through digital advertising served by Google AdSense and reputable ad networks. These advertisements allow us to maintain free, unrestricted access to all 1,200+ utilities without charging subscription fees or injecting promotional watermarks into your documents.
+              ToolStack displays advertisements served by Google AdSense to help keep utilities free to access without subscription fees or watermarks.
             </p>
             <p>
-              We do not endorse specific third-party products advertised in ad banners. If you interact with external sponsor advertisements, you will be directed to third-party websites governed by their own privacy practices and terms of service.
+              We do not endorse third-party products shown in advertisements. If you interact with external ads, you will be directed to third-party websites governed by their own privacy practices and terms of service.
             </p>
           </div>
 

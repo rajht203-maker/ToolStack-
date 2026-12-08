@@ -93,7 +93,7 @@ interface AuthContextType {
 }
 
 const defaultSiteSettings: SiteSettings = {
-  announcement: 'Welcome to ToolStack! 50+ free, fast online tools with 100% browser-based privacy.',
+  announcement: 'Welcome to ToolStack — free, fast online utilities with browser-first file privacy.',
   maintenanceMode: false,
   featuredTools: ['pdf-merge', 'image-compressor', 'json-formatter', 'emi-calculator', 'qr-generator', 'password-generator'],
 };

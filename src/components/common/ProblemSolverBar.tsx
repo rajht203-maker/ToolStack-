@@ -68,9 +68,9 @@ export const ProblemSolverBar: React.FC<ProblemSolverBarProps> = ({
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[10px] font-black tracking-wider uppercase text-indigo-600 dark:text-indigo-400">
-                AI Problem Solver
+                Smart Problem Solver
               </span>
               <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full">
                 English & Hi-English (हिंग्लिश)
@@ -127,7 +127,6 @@ export const ProblemSolverBar: React.FC<ProblemSolverBarProps> = ({
         <div className="mt-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl p-5 sm:p-6 space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div className="flex items-center gap-2">
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Tools that solve this problem
               </h3>

@@ -85,7 +85,7 @@ export function getToolSEOConfig(tool: ToolItem, customOrigin?: string): PageSEO
     if (tool.category === 'calculator') {
       seoTitle = `${tool.name} Online – Free ${categoryName} Calculator | ToolStack`;
     } else if (tool.category === 'pdf') {
-      seoTitle = `${tool.name} Online – Free PDF Tool (100% Private) | ToolStack`;
+      seoTitle = `${tool.name} Online – Free In-Browser PDF Tool | ToolStack`;
     } else if (tool.category === 'converter') {
       seoTitle = `${tool.name} Online – Free Unit Converter | ToolStack`;
     } else if (tool.category === 'image') {
@@ -100,7 +100,10 @@ export function getToolSEOConfig(tool: ToolItem, customOrigin?: string): PageSEO
   // Actionable, high-CTR meta description
   let seoDescription = tool.seoDescription;
   if (!seoDescription || seoDescription.trim().length < 50) {
-    seoDescription = `${tool.name} – Free online tool. ${tool.description} 100% private in-browser processing with zero server uploads. Fast, secure, and no installation required.`;
+    const modePhrase = tool.category === 'ai'
+      ? 'AI-assisted generation over encrypted HTTPS.'
+      : 'Fast browser-based processing with no installation required.';
+    seoDescription = `${tool.name} – Free online tool. ${tool.description} ${modePhrase}`;
   }
 
   // Clear, intent-focused H1
@@ -199,12 +202,19 @@ export function getToolSEOConfig(tool: ToolItem, customOrigin?: string): PageSEO
       'availability': 'https://schema.org/InStock',
       'category': 'Free Online Utility'
     },
-    'featureList': [
-      '100% Client-side processing in your browser',
-      'Zero server upload for maximum privacy & data confidentiality',
-      'Instant document & file generation',
-      'No registration, credit card, or watermark required'
-    ]
+    'featureList': tool.category === 'ai'
+      ? [
+          'Server-assisted AI processing over encrypted HTTPS',
+          'Prompt payloads are used solely to generate your response',
+          'Instant structured output in your browser',
+          'No installation or paid subscription required'
+        ]
+      : [
+          'Runs directly inside your browser for document, image, and math workflows',
+          'Fast in-browser processing with minimal latency',
+          'Instant document & file generation',
+          'No registration, credit card, or watermark required'
+        ]
   };
   structuredData.push(webAppSchema);
 
@@ -215,14 +225,14 @@ export function getToolSEOConfig(tool: ToolItem, customOrigin?: string): PageSEO
         `Access the free ${tool.name} tool in your browser.`,
         `Upload, paste, or configure your input parameters into the tool workspace.`,
         `Click the process or generate action button for instant computation.`,
-        `Save, copy, or download your processed output directly with zero server delay.`
+        `Save, copy, or download your processed output directly.`
       ];
 
   const howToSchema = {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
     'name': `How to use ${tool.name} Online for Free`,
-    'description': `Simple step-by-step instructions on how to use ${tool.name} with instant client-side execution.`,
+    'description': `Simple step-by-step instructions on how to use ${tool.name} directly in your browser.`,
     'step': stepItems.map((stepText, idx) => ({
       '@type': 'HowToStep',
       'position': idx + 1,
@@ -272,11 +282,11 @@ export function getToolSEOConfig(tool: ToolItem, customOrigin?: string): PageSEO
 export const HOMEPAGE_FAQS = [
   {
     question: 'Are all tools on ToolStack completely free?',
-    answer: 'Yes, all 1,200 utilities on ToolStack are 100% free with unlimited usage, zero subscriptions, and no hidden watermarks.'
+    answer: `Yes, all ${TOOLS_DATA.length} active utilities on ToolStack are free to use with no paywalls or hidden watermarks.`
   },
   {
     question: 'Are my files or sensitive data uploaded to remote servers?',
-    answer: 'No. ToolStack is built with a strict privacy-first architecture. All PDF processing, image compression, math calculations, and cryptographic operations run locally inside your browser using client-side WebAssembly, HTML5 Canvas, and Web Crypto APIs.'
+    answer: 'Most PDF, image, converter, formatting, and calculator utilities process files locally inside your browser using JavaScript, HTML5 Canvas, and Web Crypto APIs. Optional AI generation tools and live domain/SSL/HTTP inspection utilities transmit only the requested prompt or target domain over HTTPS to perform their task.'
   },
   {
     question: 'Do I need to create an account or install any software?',
@@ -303,7 +313,7 @@ export function getHomeSEOConfig(customOrigin?: string): PageSEOConfig {
       'name': 'ToolStack',
       'alternateName': 'ToolStack Online Utilities',
       'url': canonicalUrl,
-      'description': 'ToolStack offers 1,200 free, private online tools for PDF, image, text, developer utilities, and calculators. Fast, secure, and client-side with zero install.',
+      'description': `ToolStack offers ${TOOLS_DATA.length} free online tools for PDF editing, image compression, text manipulation, developer utilities, and calculators.`,
       'potentialAction': {
         '@type': 'SearchAction',
         'target': {
@@ -318,7 +328,7 @@ export function getHomeSEOConfig(customOrigin?: string): PageSEOConfig {
       '@type': 'Organization',
       'name': 'ToolStack',
       'url': canonicalUrl,
-      'logo': `${origin}${basePath}/icon.svg`,
+      'logo': `${origin}${basePath}/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png`,
       'sameAs': []
     },
     {
@@ -354,7 +364,7 @@ export function getHomeSEOConfig(customOrigin?: string): PageSEOConfig {
     indexable: true,
     h1: 'ToolStack – Free Online PDF, Image, Text & Calculator Tools',
     seoTitle: 'ToolStack - Free Online PDF, Image, Text & Calculator Tools',
-    seoDescription: 'Free online tools for PDF merging, image compression, text manipulation, code formatting, and financial calculations. 100% private, client-side, zero signup.',
+    seoDescription: 'Free online tools for PDF merging, image compression, text manipulation, code formatting, and financial calculations. Browser-first utilities with no signup.',
     relatedTools: ['pdf-merge', 'pdf-compress', 'image-compressor', 'percentage-calculator'],
     structuredData
   };
@@ -414,7 +424,7 @@ export function getCategorySEOConfig(category: CategoryInfo, customOrigin?: stri
     indexable: true,
     h1: `${category.name} – Free Online Utilities`,
     seoTitle: `${category.name} – Free Online Utilities & Web Tools | ToolStack`,
-    seoDescription: `${category.description} Explore ${categoryTools.length} free, private, client-side ${category.name.toLowerCase()} with instant results.`,
+    seoDescription: `${category.description} Explore ${categoryTools.length} free browser-based ${category.name.toLowerCase()} with instant results.`,
     relatedTools: categoryTools.slice(0, 6).map(t => t.id),
     structuredData
   };
@@ -455,12 +465,12 @@ export function getPrivacyPolicySEOConfig(customOrigin?: string): PageSEOConfig 
   return {
     name: 'Privacy Policy',
     slug: 'privacy-policy',
-    description: 'Official Privacy Policy for ToolStack. Explains client-side privacy architecture, cookies, Google AdSense disclosures, and data rights.',
+    description: 'Official Privacy Policy for ToolStack. Explains browser-local vs server-assisted tool processing, cookies, Google AdSense disclosures, and data rights.',
     category: 'legal',
     keywords: [
       'toolstack privacy policy',
       'privacy policy online tools',
-      'client-side data protection',
+      'browser-first data protection',
       'google adsense policy disclosure',
       'cookies policy'
     ],
@@ -468,7 +478,7 @@ export function getPrivacyPolicySEOConfig(customOrigin?: string): PageSEOConfig 
     indexable: true,
     h1: 'Privacy Policy',
     seoTitle: 'Privacy Policy – Data Protection & AdSense Compliance | ToolStack',
-    seoDescription: 'Review the official ToolStack Privacy Policy. Learn about our 100% client-side privacy architecture, cookie policies, Google AdSense advertising disclosures, and user rights.',
+    seoDescription: 'Review the official ToolStack Privacy Policy covering browser-local file handling, optional AI and network lookup processing, cookies, and Google AdSense disclosures.',
     relatedTools: [],
     structuredData: [
       {
@@ -476,7 +486,7 @@ export function getPrivacyPolicySEOConfig(customOrigin?: string): PageSEOConfig 
         '@type': 'WebPage',
         name: 'ToolStack Privacy Policy',
         url: canonicalUrl,
-        description: 'Privacy Policy explaining data protection, client-side processing, cookies, and advertising disclosures for ToolStack.'
+        description: 'Privacy Policy explaining browser-local and server-assisted processing, cookies, and advertising disclosures for ToolStack.'
       }
     ]
   };

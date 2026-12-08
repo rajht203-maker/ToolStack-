@@ -101,7 +101,7 @@ function renderGlobalHeader(): string {
   <header style="border-bottom: 1px solid #e2e8f0; background: #ffffff; padding: 12px 24px; position: sticky; top: 0; z-index: 50;">
     <div style="max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
       <a href="/" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0f172a;">
-        <div style="width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #4f46e5, #7c3aed); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 18px;">T</div>
+        <img src="/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png" alt="ToolStack Logo" style="width: 36px; height: 36px; border-radius: 10px; object-fit: cover;" />
         <span style="font-weight: 900; font-size: 19px; letter-spacing: -0.5px;">Tool<span style="color: #4f46e5;">Stack</span></span>
       </a>
       <nav style="display: flex; align-items: center; gap: 18px; font-size: 13px; font-weight: 600;">
@@ -124,11 +124,11 @@ function renderGlobalFooter(): string {
     <div style="max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; margin-bottom: 40px;">
       <div>
         <div style="display: flex; align-items: center; gap: 10px; color: #ffffff; font-weight: 900; font-size: 20px; margin-bottom: 12px;">
-          <div style="width: 28px; height: 28px; border-radius: 8px; background: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 15px;">T</div>
+          <img src="/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png" alt="ToolStack Logo" style="width: 36px; height: 36px; border-radius: 10px; object-fit: cover;" />
           <span>ToolStack</span>
         </div>
         <p style="font-size: 13px; line-height: 1.6; color: #94a3b8;">
-          Free, fast, and 100% private online utilities for PDF merging, image compression, developer formatting, and financial calculations. All processing runs locally inside your browser.
+          Free online utilities for PDF processing, image editing, developer formatting, and financial calculations. Core tools execute locally in your browser; AI and live network diagnostics use encrypted server lookups.
         </p>
       </div>
 
@@ -170,7 +170,7 @@ function renderGlobalFooter(): string {
     </div>
 
     <div style="max-width: 1280px; margin: 0 auto; border-top: 1px solid #1e293b; padding-top: 24px; font-size: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
-      <p style="margin: 0;">&copy; ${new Date().getFullYear()} ToolStack. All rights reserved. 100% In-Browser Execution.</p>
+      <p style="margin: 0;">&copy; ${new Date().getFullYear()} ToolStack. All rights reserved. Browser-First Web Utilities.</p>
       <div style="display: flex; gap: 16px;">
         <a href="/privacy-policy" style="color: #94a3b8; text-decoration: none;">Privacy</a>
         <a href="/terms" style="color: #94a3b8; text-decoration: none;">Terms</a>
@@ -238,13 +238,13 @@ const homepageBody = `
     <!-- Hero Section -->
     <section style="text-align: center; margin-bottom: 48px;">
       <div style="display: inline-block; background: #e0e7ff; color: #4338ca; font-size: 12px; font-weight: 800; padding: 6px 16px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px;">
-        Free Web Utilities • 100% In-Browser Execution
+        Free Web Utilities • Browser-First Execution
       </div>
       <h1 style="font-size: clamp(32px, 5vw, 54px); font-weight: 900; letter-spacing: -1px; color: #0f172a; margin: 0 0 16px 0; line-height: 1.15;">
         ToolStack – Free Online PDF, Image, Text &amp; Calculator Tools
       </h1>
       <p style="font-size: 17px; color: #64748b; max-width: 760px; margin: 0 auto 32px auto; line-height: 1.6;">
-        Fast, 100% private in-browser utilities. Merge PDFs, compress images, calculate loan EMIs, format JSON, generate QR codes, and convert files with zero server uploads.
+        Fast, browser-first web utilities. Merge PDFs, compress images, calculate loan EMIs, format JSON, generate QR codes, and convert files directly in your browser without file uploads.
       </p>
 
       <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 13px; margin-bottom: 24px;">
@@ -271,7 +271,7 @@ const homepageBody = `
       </div>
     </section>
 
-    <!-- Editorial Explainer Section (350+ words for AdSense & Google Indexation) -->
+    <!-- Editorial Explainer Section -->
     <section style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 36px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); margin-bottom: 56px;">
       <div style="border-bottom: 1px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 28px;">
         <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #4f46e5; letter-spacing: 0.5px;">Comprehensive Utility Platform</span>
@@ -279,15 +279,15 @@ const homepageBody = `
           About ToolStack – Free Online PDF, Image, Text &amp; Calculator Tools
         </h2>
         <p style="font-size: 15px; color: #475569; line-height: 1.7; margin: 0;">
-          ToolStack is an all-in-one suite of modern, high-performance web utilities built for professionals, students, creators, and everyday internet users. Designed with a strict client-side first architecture, ToolStack empowers you to merge PDFs, compress high-resolution images, format complex JSON code, calculate loan EMIs, convert units, and generate secure passwords without installation, watermarks, or account registration.
+          ToolStack is a suite of browser utilities built for professionals, students, creators, and everyday internet users. Designed with a browser-first architecture, ToolStack empowers you to merge PDFs, compress images, format JSON code, calculate loan EMIs, convert units, and generate cryptographic hashes without installation or forced watermarks.
         </p>
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px;">
         <div>
-          <h3 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">100% Client-Side &amp; Private</h3>
+          <h3 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">Browser-First &amp; Transparent</h3>
           <p style="font-size: 13px; color: #64748b; line-height: 1.6; margin: 0;">
-            Traditional online converters upload your confidential contracts, medical scans, spreadsheets, and private images to remote third-party cloud servers. ToolStack takes a radically different approach: every calculation and document conversion takes place 100% inside your web browser using HTML5 Canvas, WebAssembly, and local JavaScript memory. Your files never leave your computer or phone.
+            Document and media conversions, code formatters, and calculators execute directly inside your browser using HTML5 Canvas, Web Crypto, and WebAssembly. Explicitly marked AI and network diagnostic tools perform on-demand queries without storing your files.
           </p>
         </div>
 
@@ -332,7 +332,7 @@ const homeJsonLd = [
     '@type': 'WebSite',
     name: 'ToolStack',
     url: `${siteUrl}/`,
-    description: 'Free online tools for PDF merging, image compression, text manipulation, code formatting, and financial calculations. 100% private, client-side, zero signup.',
+    description: 'Free online tools for PDF merging, image compression, text manipulation, code formatting, and financial calculations. Browser-first utilities with no signup.',
     potentialAction: {
       '@type': 'SearchAction',
       target: `${siteUrl}/?tool={search_term_string}`,
@@ -344,7 +344,7 @@ const homeJsonLd = [
     '@type': 'Organization',
     name: 'ToolStack',
     url: `${siteUrl}/`,
-    logo: `${siteUrl}/icon.svg`
+    logo: `${siteUrl}/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png`
   },
   {
     '@context': 'https://schema.org',
@@ -363,7 +363,7 @@ const homeJsonLd = [
 writeStaticPage(
   '',
   'ToolStack - Free Online PDF, Image, Text & Calculator Tools',
-  'Free online tools for PDF merging, image compression, text manipulation, code formatting, and financial calculations. 100% private, client-side, zero signup.',
+  'Free online tools for PDF merging, image compression, text manipulation, code formatting, and financial calculations. Browser-first utilities with no signup.',
   `${siteUrl}/`,
   homepageBody,
   homeJsonLd
@@ -381,7 +381,9 @@ for (const slug of INDEXABLE_TOOL_SLUGS) {
   const canonicalSubpath = tool.category === 'calculator' ? `calculators/${tool.slug}` : `tools/${tool.slug}`;
   const canonicalUrl = `${siteUrl}/${canonicalSubpath}`;
   const toolTitle = `${tool.name} – Free Online ${tool.category === 'calculator' ? 'Calculator' : 'Tool'} | ToolStack`;
-  const toolDesc = `Free online ${tool.name}. ${tool.description} 100% private in-browser processing with zero server uploads.`;
+  const toolDesc = tool.category === 'ai'
+    ? `Free online ${tool.name}. ${tool.description} AI-assisted generation over encrypted HTTPS.`
+    : `Free online ${tool.name}. ${tool.description} Fast browser-based processing with no installation required.`;
 
   const relatedToolsHtml = (tool.relatedToolIds || []).slice(0, 4).map(relId => {
     const rel = TOOLS_DATA.find(t => t.id === relId || t.slug === relId);
@@ -406,7 +408,7 @@ for (const slug of INDEXABLE_TOOL_SLUGS) {
       <!-- Tool Header -->
       <header style="margin-bottom: 28px;">
         <div style="display: inline-block; background: #e0e7ff; color: #4338ca; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 9999px; text-transform: uppercase; margin-bottom: 12px;">
-          ${escapeHtml(tool.category)} Utility • 100% Client-Side Privacy
+          ${escapeHtml(tool.category)} Utility • ${tool.category === 'ai' ? 'Server-Assisted AI' : 'Browser-First Utility'}
         </div>
         <h1 style="font-size: clamp(28px, 4vw, 42px); font-weight: 900; color: #0f172a; margin: 0 0 12px 0;">
           ${escapeHtml(tool.name)}
@@ -571,7 +573,7 @@ for (const cat of CATEGORIES) {
   const catTools = TOOLS_DATA.filter(t => t.category === cat.id);
   const catUrl = `${siteUrl}/category/${cat.id}`;
   const catTitle = `${cat.name} Online Tools – Free & In-Browser | ToolStack`;
-  const catDesc = `Explore free online ${cat.name} utilities on ToolStack. Fast, watermark-free, and 100% private in-browser processing.`;
+  const catDesc = `Explore free online ${cat.name} utilities on ToolStack. Fast, watermark-free, and browser-accessible without registration.`;
 
   let catCardsHtml = '';
   for (const t of catTools) {
@@ -597,7 +599,7 @@ for (const cat of CATEGORIES) {
       <header style="margin-bottom: 36px;">
         <h1 style="font-size: 36px; font-weight: 900; color: #0f172a; margin: 0 0 12px 0;">${escapeHtml(cat.name)} Tools &amp; Utilities</h1>
         <p style="font-size: 16px; color: #64748b; max-width: 800px; margin: 0; line-height: 1.6;">
-          ${escapeHtml(cat.description)} All processing occurs locally on your machine for zero data exposure.
+          ${escapeHtml(cat.description)} Built for fast browser access with clear processing disclosures on every tool page.
         </p>
       </header>
 
@@ -780,31 +782,31 @@ console.log('-> Pre-rendering Compliance & Legal Pages...');
 // About Us
 writeStaticPage(
   'about',
-  'About Us – Privacy-First Online Tools | ToolStack',
-  'Discover ToolStack: our mission, 100% client-side privacy architecture, team philosophy, and commitment to fast, watermark-free web utilities.',
+  'About Us – Browser-First Online Tools | ToolStack',
+  'Discover ToolStack: browser-first utilities for PDFs, images, code formatting, calculators, and network checks without forced watermarks.',
   `${siteUrl}/about`,
   `
   ${renderGlobalHeader()}
   <main style="max-width: 860px; margin: 0 auto; padding: 40px 20px; font-family: system-ui, -apple-system, sans-serif; line-height: 1.7;">
     <h1 style="font-size: 38px; font-weight: 900; color: #0f172a; margin: 0 0 16px 0;">About ToolStack</h1>
     <p style="font-size: 16px; color: #475569; margin-bottom: 24px;">
-      ToolStack was founded on a simple yet revolutionary premise: you should never have to sacrifice your personal privacy or upload sensitive documents to unverified cloud servers just to perform basic everyday file tasks.
+      ToolStack was built around a straightforward principle: routine PDF edits, image adjustments, code formatting, and financial calculations should run right inside your browser without forcing file uploads or paywalls.
     </p>
 
-    <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 32px 0 12px 0;">The Client-Side Privacy Revolution</h2>
+    <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 32px 0 12px 0;">Browser-First Architecture</h2>
     <p style="font-size: 14px; color: #475569; margin-bottom: 16px;">
-      Most conventional online tool websites operate by receiving your uploaded files on their servers, running a script, and streaming the output back. This model presents severe privacy risks: your financial PDFs, medical documents, private photos, and proprietary source code are exposed to potential data breaches, unauthorized retention, and third-party sniffing.
+      Core PDF, image, formatting, hashing, and calculator utilities leverage WebAssembly, HTML5 Canvas, and Web Cryptography so uploaded files stay in browser memory.
     </p>
     <p style="font-size: 14px; color: #475569; margin-bottom: 16px;">
-      ToolStack operates with a strict <strong>100% Client-Side Architecture</strong>. By leveraging modern WebAssembly (Wasm), the HTML5 Canvas API, and Web Workers, all calculations and processing happen exclusively inside your web browser. Your files never touch any external server, ensuring complete confidentiality and GDPR/HIPAA compliance.
+      Explicitly labeled AI tools and live network diagnostics (SSL Certificate Checker, HTTP Header Inspector, and DNS Lookup) perform on-demand queries over encrypted APIs without archiving user files.
     </p>
 
     <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 32px 0 12px 0;">Our Core Commitments</h2>
     <ul style="font-size: 14px; color: #475569; padding-left: 20px; line-height: 1.8;">
-      <li><strong>100% Free Forever:</strong> No artificial paywalls, subscription traps, or credit card requirements.</li>
-      <li><strong>No Watermarks:</strong> We never degrade or watermark your converted files.</li>
-      <li><strong>No Required Signups:</strong> Immediate utility without mandatory account creation.</li>
-      <li><strong>High Speed:</strong> Instant processing powered directly by your local processor.</li>
+      <li><strong>Free Core Utilities:</strong> Accessible without mandatory subscriptions or forced watermarks.</li>
+      <li><strong>No Watermarks:</strong> Clean outputs across exported PDFs and images.</li>
+      <li><strong>No Required Signups:</strong> Core tools work immediately without registration.</li>
+      <li><strong>Fast Execution:</strong> Local processing powered directly by your browser hardware.</li>
     </ul>
   </main>
   ${renderGlobalFooter()}
@@ -815,23 +817,20 @@ writeStaticPage(
 writeStaticPage(
   'contact',
   'Contact Us – Support & Feedback | ToolStack',
-  'Have questions, tool requests, or partnership inquiries? Contact the ToolStack engineering team. Real response within 24-48 business hours.',
+  'Report bugs, suggest new tools, or share feedback with the ToolStack team.',
   `${siteUrl}/contact`,
   `
   ${renderGlobalHeader()}
   <main style="max-width: 860px; margin: 0 auto; padding: 40px 20px; font-family: system-ui, -apple-system, sans-serif; line-height: 1.7;">
     <h1 style="font-size: 38px; font-weight: 900; color: #0f172a; margin: 0 0 16px 0;">Contact ToolStack Support</h1>
     <p style="font-size: 16px; color: #475569; margin-bottom: 24px;">
-      We value user feedback and are dedicated to providing support for all our browser-based utilities. Reach out to our engineering and support team using the details below.
+      Use our interactive feedback form or the email below to report a broken tool, suggest a utility, or share feedback about ToolStack.
     </p>
 
     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; margin-bottom: 32px;">
       <h2 style="font-size: 20px; font-weight: 900; color: #0f172a; margin: 0 0 12px 0;">Direct Communication Channels</h2>
       <p style="font-size: 14px; color: #475569; margin-bottom: 8px;">
         <strong>Email Support:</strong> <a href="mailto:contact@toolstack.app" style="color: #4f46e5; text-decoration: none; font-weight: 700;">contact@toolstack.app</a>
-      </p>
-      <p style="font-size: 14px; color: #475569; margin-bottom: 8px;">
-        <strong>Response Time:</strong> 24 to 48 business hours
       </p>
       <p style="font-size: 14px; color: #475569; margin: 0;">
         <strong>Bug Reports &amp; Feature Requests:</strong> Please include your browser name, operating system, and any error message encountered.
@@ -841,12 +840,12 @@ writeStaticPage(
     <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 32px 0 12px 0;">Frequently Asked Questions</h2>
     <div style="display: flex; flex-direction: column; gap: 14px;">
       <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
-        <h3 style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0;">Are all tools completely free?</h3>
-        <p style="font-size: 13px; color: #64748b; margin: 0;">Yes, every tool on ToolStack is 100% free with no hidden charges, trial limitations, or mandatory memberships.</p>
+        <h3 style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0;">Are core tools free?</h3>
+        <p style="font-size: 13px; color: #64748b; margin: 0;">Yes, public utilities on ToolStack are free to use without trial fees or watermarks.</p>
       </div>
       <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
         <h3 style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0;">Do you store my uploaded documents?</h3>
-        <p style="font-size: 13px; color: #64748b; margin: 0;">No. Your files are processed in-memory directly in your browser and are never uploaded to our servers.</p>
+        <p style="font-size: 13px; color: #64748b; margin: 0;">No. PDF and image utilities run in-memory inside your browser. AI tools send only submitted prompt text to our API proxy for response generation.</p>
       </div>
     </div>
   </main>
@@ -857,8 +856,8 @@ writeStaticPage(
 // Privacy Policy
 writeStaticPage(
   'privacy-policy',
-  'ToolStack Privacy Policy – Client-Side & Cookies Policy',
-  'Read how ToolStack safeguards your documents, code, images, and online privacy with strict client-side isolation, zero server storage, and transparent advertising disclosures.',
+  'ToolStack Privacy Policy – Architecture & Cookies Disclosure',
+  'Read how ToolStack handles browser-local file tools, server-assisted AI/network checks, Firebase sync, cookies, and Google AdSense disclosures.',
   `${siteUrl}/privacy-policy`,
   `
   ${renderGlobalHeader()}
@@ -867,9 +866,9 @@ writeStaticPage(
     <p style="font-size: 14px; color: #64748b; margin-bottom: 24px;">Last updated: October 2026</p>
 
     <section style="margin-bottom: 28px;">
-      <h2 style="font-size: 20px; font-weight: 900; color: #0f172a; margin: 0 0 10px 0;">1. Strict Client-Side Data Privacy</h2>
+      <h2 style="font-size: 20px; font-weight: 900; color: #0f172a; margin: 0 0 10px 0;">1. Browser-First &amp; Server-Assisted Data Handling</h2>
       <p style="font-size: 14px; color: #475569; margin-bottom: 12px;">
-        ToolStack is engineered so that all utility processing (including PDF merging, compression, image manipulation, cryptographic hashing, and code formatting) occurs entirely within the client's web browser. At no time are your documents, images, code files, or data inputs transmitted to our web servers or any remote storage facility.
+        Core PDF, image, developer formatting, cryptographic hashing, and calculator tools execute directly inside your web browser without uploading files to our servers. Explicitly labeled AI tools transmit only the prompt you submit via <code>/api/gemini/generate</code>, and live network diagnostics inspect the public hostnames or URLs you enter on demand.
       </p>
     </section>
 

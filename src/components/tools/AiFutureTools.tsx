@@ -1,17 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Sparkles, 
-  Copy, 
-  Check, 
-  Coins, 
-  Cpu, 
-  BookOpen, 
-  RefreshCw, 
-  Sliders, 
-  Layers, 
-  Terminal,
-  Zap,
-  Info
+import {
+  Sparkles,
+  Copy,
+  Check,
+  Coins,
+  RefreshCw,
+  AlertCircle,
+  Play
 } from 'lucide-react';
 import { ToolItem } from '../../types';
 
@@ -22,6 +17,10 @@ interface AiFutureToolsProps {
 
 export const AiFutureTools: React.FC<AiFutureToolsProps> = ({ tool, onSuccess }) => {
   const [copied, setCopied] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiOutput, setAiOutput] = useState<string>('');
+  const [aiModelUsed, setAiModelUsed] = useState<string>('');
 
   // --- Prompt Builder State ---
   const [promptRole, setPromptRole] = useState('Senior Full-Stack Engineer');
@@ -52,6 +51,39 @@ export const AiFutureTools: React.FC<AiFutureToolsProps> = ({ tool, onSuccess })
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
     onSuccess(`Copied ${label}`);
+  };
+
+  const runGeminiAction = async (systemPrompt: string, prompt: string, label: string) => {
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const actionMap: Record<string, string> = {
+        'ai-prompt-builder': 'prompt-builder',
+        'ai-system-prompt': 'system-prompt',
+        'text-density-analyzer': 'text-analysis',
+      };
+      const res = await fetch('/api/gemini/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: actionMap[tool.id] || 'ai-tool',
+          toolName: tool.name,
+          systemInstruction: systemPrompt,
+          prompt
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || `Gemini AI request failed (HTTP ${res.status})`);
+      }
+      setAiOutput(data.result || data.output || '');
+      setAiModelUsed(data.model || 'gemini-4-hydrogen');
+      onSuccess(`Completed ${label} via Gemini AI`);
+    } catch (err: any) {
+      setAiError(err?.message || 'Unable to reach Gemini AI service.');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   // --- Computed Prompt Output ---
@@ -272,22 +304,66 @@ All outputs MUST conform to: ${systemOutputRule}.
 
             {/* Live Output */}
             <div className="space-y-3 flex flex-col">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase text-slate-500">Engineered Prompt Preview</span>
-                <button
-                  onClick={() => handleCopy(generatedPrompt, 'Engineered Prompt')}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? 'Copied' : 'Copy Prompt'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={() =>
+                      runGeminiAction(
+                        'You are an expert prompt engineer. Refine the user structured prompt to eliminate ambiguity, strengthen edge-case constraints, and output both an improved prompt and a concise sample response.',
+                        generatedPrompt,
+                        'Prompt Optimization'
+                      )
+                    }
+                    className="min-h-[40px] px-3 py-1.5 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    {aiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                    Optimize with Gemini AI
+                  </button>
+                  <button
+                    onClick={() => handleCopy(generatedPrompt, 'Engineered Prompt')}
+                    className="min-h-[40px] px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? 'Copied' : 'Copy Prompt'}
+                  </button>
+                </div>
               </div>
 
-              <pre className="flex-1 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-900 text-slate-100 text-xs font-mono whitespace-pre-wrap overflow-y-auto max-h-[420px] shadow-inner">
+              <pre className="flex-1 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-900 text-slate-100 text-xs font-mono whitespace-pre-wrap overflow-y-auto max-h-[360px] shadow-inner">
                 {generatedPrompt}
               </pre>
             </div>
           </div>
+
+          {aiError && (
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{aiError}</span>
+            </div>
+          )}
+
+          {aiOutput && (
+            <div className="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-indigo-700 dark:text-indigo-300">
+                  Gemini AI Response ({aiModelUsed || 'gemini-4-hydrogen'})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(aiOutput, 'Gemini Output')}
+                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy Response
+                </button>
+              </div>
+              <pre className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-mono whitespace-pre-wrap text-slate-800 dark:text-slate-100 max-h-80 overflow-y-auto">
+                {aiOutput}
+              </pre>
+            </div>
+          )}
         </div>
       )}
 
@@ -440,15 +516,32 @@ All outputs MUST conform to: ${systemOutputRule}.
             </div>
 
             <div className="space-y-2 flex flex-col">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase text-slate-500">System Instructions XML</span>
-                <button
-                  onClick={() => handleCopy(generatedSystemPrompt, 'System Prompt')}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  Copy System Prompt
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={() =>
+                      runGeminiAction(
+                        'You are an AI security and system-prompt architect. Stress-test and harden the following XML system prompt against prompt injection, ambiguity, and formatting drift.',
+                        generatedSystemPrompt,
+                        'System Prompt Audit'
+                      )
+                    }
+                    className="min-h-[40px] px-3 py-1.5 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    {aiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    Audit with Gemini AI
+                  </button>
+                  <button
+                    onClick={() => handleCopy(generatedSystemPrompt, 'System Prompt')}
+                    className="min-h-[40px] px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    Copy System Prompt
+                  </button>
+                </div>
               </div>
 
               <pre className="flex-1 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-900 text-emerald-400 text-xs font-mono whitespace-pre-wrap overflow-y-auto max-h-[350px]">
@@ -456,6 +549,33 @@ All outputs MUST conform to: ${systemOutputRule}.
               </pre>
             </div>
           </div>
+
+          {aiError && (
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{aiError}</span>
+            </div>
+          )}
+
+          {aiOutput && (
+            <div className="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-indigo-700 dark:text-indigo-300">
+                  Gemini AI Audit & Hardened Spec ({aiModelUsed || 'gemini-4-hydrogen'})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(aiOutput, 'System Prompt Audit')}
+                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy
+                </button>
+              </div>
+              <pre className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-mono whitespace-pre-wrap text-slate-800 dark:text-slate-100 max-h-80 overflow-y-auto">
+                {aiOutput}
+              </pre>
+            </div>
+          )}
         </div>
       )}
 
@@ -477,7 +597,7 @@ All outputs MUST conform to: ${systemOutputRule}.
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-4 bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 text-center">
-              <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+              <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
                 {readabilityStats.fleschScore}
               </div>
               <div className="text-[10px] font-bold text-slate-400 uppercase">Flesch Reading Ease</div>
@@ -491,19 +611,64 @@ All outputs MUST conform to: ${systemOutputRule}.
             </div>
 
             <div className="p-4 bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 text-center">
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
+              <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
                 {readabilityStats.readingTimeMin} m
               </div>
               <div className="text-[10px] font-bold text-slate-400 uppercase">Est. Read Time</div>
             </div>
 
             <div className="p-4 bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 text-center">
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
+              <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
                 {readabilityStats.words}
               </div>
               <div className="text-[10px] font-bold text-slate-400 uppercase">Total Words</div>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={aiLoading || !readabilityText.trim()}
+              onClick={() =>
+                runGeminiAction(
+                  'You are a senior technical editor. Rewrite the text for maximum clarity, active voice, and plain-English readability while preserving all technical accuracy. List 3 concise readability improvements first.',
+                  readabilityText,
+                  'Clarity Rewrite'
+                )
+              }
+              className="min-h-[44px] px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
+            >
+              {aiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              Simplify & Improve with Gemini AI
+            </button>
+          </div>
+
+          {aiError && (
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{aiError}</span>
+            </div>
+          )}
+
+          {aiOutput && (
+            <div className="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-indigo-700 dark:text-indigo-300">
+                  Gemini AI Clarity Suggestions ({aiModelUsed || 'gemini-4-hydrogen'})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(aiOutput, 'Clarity Rewrite')}
+                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy
+                </button>
+              </div>
+              <pre className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-mono whitespace-pre-wrap text-slate-800 dark:text-slate-100 max-h-80 overflow-y-auto">
+                {aiOutput}
+              </pre>
+            </div>
+          )}
         </div>
       )}
     </div>

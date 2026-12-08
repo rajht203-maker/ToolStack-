@@ -24,6 +24,7 @@ import { maskName, maskEmail, isPrivacyModeEnabled, setPrivacyMode } from '../..
 import { CATEGORIES as DEFAULT_CATEGORIES, TOOLS_DATA as DEFAULT_TOOLS_DATA } from '../../data/toolsData';
 import { useTools } from '../../context/ToolsContext';
 import { PWAInstallButton } from '../common/PWAInstallButton';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface NavbarProps {
   onOpenSearch: () => void;
@@ -95,7 +96,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {onToggleSidebar && (
             <button
               onClick={onToggleSidebar}
-              className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               title="Toggle sidebar navigation"
               aria-label="Toggle sidebar"
             >
@@ -105,22 +106,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={onGoHome}
-            className="flex items-center gap-2 group focus:outline-none"
+            className="flex items-center gap-2 group focus:outline-none min-h-[44px]"
           >
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg sm:text-xl shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform shrink-0">
-              T
-            </div>
+            <BrandLogo className="w-9 h-9 rounded-xl shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform border border-indigo-400/30" />
             <div className="text-left hidden xs:block">
               <div className="flex items-center gap-1.5 leading-none">
                 <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
                   Tool<span className="text-indigo-600 dark:text-indigo-400">Stack</span>
                 </span>
-                <span className="hidden sm:inline-block px-1.5 py-0.5 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold rounded-full uppercase tracking-wider border border-indigo-200/60 dark:border-indigo-800/60">
-                  v4.0
-                </span>
               </div>
-              <span className="text-[10px] text-slate-400 font-medium tracking-tight block">
-                {activeTools.length}+ Free & Member Tools
+              <span className="text-[10px] text-slate-400 font-medium tracking-tight block tabular-nums">
+                {activeTools.length} Web Utilities
               </span>
             </div>
           </button>
@@ -241,12 +237,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Favorites Button */}
           <button
             onClick={onOpenFavorites}
-            className="relative p-2 text-slate-600 dark:text-slate-300 hover:text-rose-500 dark:hover:text-rose-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="relative min-w-[44px] min-h-[44px] flex items-center justify-center p-2 text-slate-600 dark:text-slate-300 hover:text-rose-500 dark:hover:text-rose-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             title="Your Favorites & History"
+            aria-label="Your Favorites and History"
           >
             <Heart className="w-5 h-5" />
             {favorites.length > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                 {favorites.length}
               </span>
             )}
@@ -255,8 +252,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Theme Toggle */}
           <button
             onClick={onToggleDarkMode}
-            className="p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           >
             {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
@@ -264,7 +262,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Custom Tools Theme Customizer Button */}
           <button
             onClick={openThemeModal}
-            className="p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative"
             title={`Custom Tools Theme: ${activeColors.name}`}
             aria-label="Customize Tools Theme"
           >
@@ -276,7 +274,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="navbar-help-button"
               onClick={onOpenHelp}
-              className="hidden sm:flex p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative"
+              className="hidden sm:flex min-w-[44px] min-h-[44px] items-center justify-center p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative"
               title="Keyboard Shortcuts Cheat Sheet (Press ?)"
               aria-label="Keyboard Shortcuts Cheat Sheet"
             >
@@ -293,7 +291,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {onOpenDashboard && (
             <button
               onClick={onOpenDashboard}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="hidden xs:flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer whitespace-nowrap"
               title="Open Personal Hub (My Stack & Cloud Sync)"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -438,7 +436,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <button
               onClick={onOpenAuth}
-              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-full shadow-md shadow-indigo-200 dark:shadow-none transition-all"
+              className="min-h-[44px] px-4 sm:px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-full shadow-md shadow-indigo-200 dark:shadow-none transition-all whitespace-nowrap shrink-0"
             >
               Sign In
             </button>

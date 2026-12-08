@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { Download, Smartphone, Share2, X, CheckCircle2 } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 interface PWAInstallButtonProps {
   className?: string;
@@ -85,9 +86,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
-                    T
-                  </div>
+                  <BrandLogo className="w-8 h-8 rounded-lg border border-indigo-400/25" />
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">Install on iOS</h3>
                 </div>
                 <button

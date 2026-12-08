@@ -4,6 +4,7 @@ import { PDFDocument, rgb, degrees, StandardFonts, PDFName, PDFRawStream } from 
 import { encryptPDF, AlreadyEncryptedError } from '@pdfsmaller/pdf-encrypt';
 import { decryptPDF, isEncrypted } from '@pdfsmaller/pdf-decrypt';
 import JSZip from 'jszip';
+import { extractTextFromPdfBuffer } from '../../utils/pdfWorker';
 import { 
   FileText, 
   Upload, 
@@ -832,17 +833,23 @@ export const NewPdfToolsSuite: React.FC<NewPdfToolsSuiteProps> = ({ tool, onSucc
         await finalizePdf(pdfDoc, 'invoice-statement');
       }
 
-      // 19. Text Extractor
+      // 19. Text Extractor (Real PDF.js page-by-page text layer extraction)
       else if (tool.id === 'pdf-text-extractor') {
+        if (!file) throw new Error('Please upload a PDF file.');
+        const rawBytes = unlockedBuffer ? unlockedBuffer.slice() : new Uint8Array(await file.arrayBuffer());
+        const extracted = await extractTextFromPdfBuffer(rawBytes.buffer, 60);
         const pdfDoc = await getPdfDoc();
         const title = pdfDoc.getTitle() || 'Untitled';
         const author = pdfDoc.getAuthor() || 'Unknown';
-        const pageCount = pdfDoc.getPageCount();
+        const bodyText = extracted.text.trim();
+        const wordCount = bodyText ? bodyText.split(/\s+/).length : 0;
 
-        const summary = `--- DOCUMENT TEXT SUMMARY ---\nTitle: ${title}\nAuthor: ${author}\nTotal Pages: ${pageCount}\nFile: ${file?.name}\nFile Size: ${(file!.size / 1024).toFixed(1)} KB\n\n[Extracted Structure]\nPage 1 to ${pageCount} successfully cataloged.\nDocument encoding: UTF-8 / Standard PDF Streams.`;
-        setExtractedText(summary);
-        setFeedback('Text representation and metadata cataloged.');
-        onSuccess('PDF text cataloged.');
+        const header = `--- DOCUMENT TEXT EXTRACTION ---\nTitle: ${title}\nAuthor: ${author}\nFile: ${file.name} (${(file.size / 1024).toFixed(1)} KB)\nTotal Pages: ${extracted.totalPages} (Extracted: ${extracted.extractedPages})\nWords Extracted: ${wordCount}\n\n`;
+        const body = bodyText || '[No selectable text layer found in this PDF — pages may contain scanned raster images.]';
+
+        setExtractedText(header + body);
+        setFeedback(`Extracted ${wordCount.toLocaleString()} words across ${extracted.extractedPages} page(s).`);
+        onSuccess(`Extracted text from ${extracted.extractedPages} PDF pages.`);
       }
 
       // Default fallback

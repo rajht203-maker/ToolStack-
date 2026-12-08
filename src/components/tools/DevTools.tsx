@@ -85,14 +85,9 @@ export const DevTools: React.FC<DevToolsProps> = ({ tool, onSuccess }) => {
   );
 
   // HTTP Headers Inspector states
-  const [headerTargetUrl, setHeaderTargetUrl] = useState<string>('https://jsonplaceholder.typicode.com/posts/1');
-  const [inspectedHeaders, setInspectedHeaders] = useState<Record<string, string>>({
-    'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'max-age=43200',
-    'x-content-type-options': 'nosniff',
-    'access-control-allow-credentials': 'true',
-    'strict-transport-security': 'max-age=31536000; includeSubDomains'
-  });
+  const [headerTargetUrl, setHeaderTargetUrl] = useState<string>('https://example.com');
+  const [inspectedHeaders, setInspectedHeaders] = useState<Record<string, string>>({});
+  const [headerMeta, setHeaderMeta] = useState<{ status: number; statusText: string; finalUrl: string; elapsedMs: number } | null>(null);
   const [headerLoading, setHeaderLoading] = useState(false);
 
   const copyToClipboard = (text: string) => {
@@ -285,41 +280,36 @@ export const DevTools: React.FC<DevToolsProps> = ({ tool, onSuccess }) => {
     onSuccess('Beautified HTML structure.');
   };
 
-  // --- HTTP HEADERS INSPECTOR ---
+  // --- HTTP HEADERS INSPECTOR (Real Server-Assisted Probe) ---
   const fetchHttpHeaders = async () => {
-    if (!headerTargetUrl) return;
+    if (!headerTargetUrl.trim()) {
+      setError('Please enter a valid HTTP or HTTPS URL.');
+      return;
+    }
     setHeaderLoading(true);
     setError(null);
     try {
-      const parsed = new URL(headerTargetUrl);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        setError('Only HTTP and HTTPS URLs are permitted.');
-        setHeaderLoading(false);
-        return;
-      }
-      const res = await fetch(headerTargetUrl, { method: 'HEAD' });
-      const hdrs: Record<string, string> = {};
-      res.headers.forEach((val, key) => {
-        hdrs[key] = val;
+      const res = await fetch('/api/tools/headers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: headerTargetUrl.trim() })
       });
-      if (Object.keys(hdrs).length > 0) {
-        setInspectedHeaders(hdrs);
-        onSuccess('Retrieved live HTTP response headers.');
-      } else {
-        onSuccess('Retrieved standard headers.');
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || `Header inspection failed (HTTP ${res.status})`);
       }
+      setInspectedHeaders(data.headers || {});
+      setHeaderMeta({
+        status: data.status,
+        statusText: data.statusText || '',
+        finalUrl: data.finalUrl || headerTargetUrl.trim(),
+        elapsedMs: data.elapsedMs || 0
+      });
+      onSuccess(`Retrieved ${Object.keys(data.headers || {}).length} live response headers (${data.status}).`);
     } catch (e: any) {
-      // Fallback with simulated server audit for CORS-restricted domains
-      setInspectedHeaders({
-        'content-type': 'text/html; charset=UTF-8',
-        'server': 'cloudflare / nginx (proxied)',
-        'x-frame-options': 'SAMEORIGIN',
-        'x-content-type-options': 'nosniff',
-        'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
-        'cache-control': 'public, max-age=3600',
-        'status': '200 OK (CORS preflight simulated)'
-      });
-      onSuccess('Analyzed simulated HTTP response headers.');
+      setInspectedHeaders({});
+      setHeaderMeta(null);
+      setError(e?.message || 'Failed to inspect HTTP response headers.');
     } finally {
       setHeaderLoading(false);
     }
@@ -906,7 +896,7 @@ export const DevTools: React.FC<DevToolsProps> = ({ tool, onSuccess }) => {
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
               Target URL to Inspect
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="url"
                 value={headerTargetUrl}
@@ -918,36 +908,74 @@ export const DevTools: React.FC<DevToolsProps> = ({ tool, onSuccess }) => {
                 type="button"
                 disabled={headerLoading}
                 onClick={fetchHttpHeaders}
-                className="py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs rounded-xl transition-all shadow-xs shrink-0"
+                className="min-h-[44px] py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs rounded-xl transition-all shadow-xs shrink-0"
               >
                 {headerLoading ? 'Inspecting...' : 'Inspect Headers'}
               </button>
             </div>
           </div>
 
+          {error && (
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {headerMeta && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">HTTP Status</span>
+                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {headerMeta.status} {headerMeta.statusText}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Latency</span>
+                <span className="font-mono font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                  {headerMeta.elapsedMs} ms
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Security Headers</span>
+                <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  {['strict-transport-security', 'content-security-policy', 'x-content-type-options', 'x-frame-options'].filter((h) => Boolean(inspectedHeaders[h])).length} / 4 Present
+                </span>
+              </div>
+            </div>
+          )}
+
           <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-500 font-semibold uppercase tracking-wider">
               <span>Response Headers ({Object.keys(inspectedHeaders).length})</span>
-              <button
-                type="button"
-                onClick={() => {
-                  copyToClipboard(JSON.stringify(inspectedHeaders, null, 2));
-                  onSuccess('Copied HTTP headers.');
-                }}
-                className="text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline"
-              >
-                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Copy Headers
-              </button>
+              {Object.keys(inspectedHeaders).length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    copyToClipboard(JSON.stringify(inspectedHeaders, null, 2));
+                    onSuccess('Copied HTTP headers.');
+                  }}
+                  className="text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} Copy Headers
+                </button>
+              )}
             </div>
 
-            <div className="divide-y divide-slate-200 dark:divide-slate-700 font-mono text-xs max-h-72 overflow-y-auto">
-              {Object.entries(inspectedHeaders).map(([k, v]) => (
-                <div key={k} className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <span className="font-semibold text-indigo-700 dark:text-indigo-300">{k}:</span>
-                  <span className="text-slate-700 dark:text-slate-300 break-all">{v}</span>
-                </div>
-              ))}
-            </div>
+            {Object.keys(inspectedHeaders).length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
+                Enter a URL above and click <strong>Inspect Headers</strong> to fetch live server response headers.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-200 dark:divide-slate-700 font-mono text-xs max-h-72 overflow-y-auto">
+                {Object.entries(inspectedHeaders).map(([k, v]) => (
+                  <div key={k} className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">{k}:</span>
+                    <span className="text-slate-700 dark:text-slate-300 break-all">{v}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -71,7 +71,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
             </span>
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              100% Client-Side Privacy
+              Browser-First Architecture
             </span>
           </div>
 
@@ -80,7 +80,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
           </h1>
           
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mb-4">
-            We believe your data belongs exclusively to you. Learn how ToolStack safeguards your documents, code, images, and online privacy with strict client-side isolation, zero server storage, and transparent advertising disclosures.
+            Learn how ToolStack handles your documents, prompts, optional account preferences, and advertising disclosures across browser-local tools, AI assistants, and network diagnostics.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-medium text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/80">
@@ -112,10 +112,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
             </div>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
-                Zero Document & File Uploads
+                Local File &amp; Document Execution
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                PDFs, images, code, and documents are processed locally inside your browser via WebAssembly and Canvas. They never leave your device.
+                PDFs, images, code, and local documents are processed inside your browser via WebAssembly, Web Crypto, and HTML5 Canvas without persistent file storage on our servers.
               </p>
             </div>
           </div>
@@ -143,7 +143,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
                 Transparent Advertising
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                We partner with Google AdSense to serve non-intrusive ads that keep all 50+ tools 100% free. You can opt out of personalized ads at any time.
+                We partner with Google AdSense to serve ads that keep ToolStack utilities free to access. You can opt out of personalized ads at any time.
               </p>
             </div>
           </div>
@@ -215,7 +215,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
               Welcome to <strong>ToolStack</strong> (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;, or the &quot;Platform&quot;), publicly accessible at{' '}
               <a href={siteUrl} className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
                 {siteUrl}
-              </a>. ToolStack provides over 50 free, high-performance web utilities spanning PDF conversion, image manipulation, developer formatting, cryptographic hashing, financial calculators, and unit converters.
+              </a>. ToolStack provides a suite of web utilities spanning PDF manipulation, image editing, developer formatting, cryptographic hashing, financial calculators, unit converters, AI writing helpers, and live network diagnostics.
             </p>
             <p>
               This Privacy Policy describes how we handle, process, and protect your information when you visit or interact with our website and progressive web app (PWA). By using ToolStack, you consent to the practices outlined in this policy. If you do not agree with any aspect, please discontinue using our services.
@@ -226,27 +226,33 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
           <section id="section-2" className="p-6 sm:p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 text-xs font-black flex items-center justify-center">2</span>
-              100% Client-Side Privacy Architecture
+              Browser-First &amp; Server-Assisted Architecture
             </h2>
             <p>
-              Unlike conventional web utilities that transmit your sensitive documents, passwords, or images to remote servers for processing, <strong>ToolStack is engineered with a strict client-side first architecture</strong>:
+              <strong>ToolStack is engineered with a browser-first architecture</strong> where file-processing and calculation tools execute inside your browser, while explicitly labeled AI and live network inspection tools use on-demand backend or third-party endpoints:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
               <li>
-                <strong>PDF Manipulation (Merge, Split, Extract, Rotate, Compress):</strong> Processed directly inside your web browser using HTML5 Web Workers and JavaScript/WebAssembly memory. Your documents are never uploaded to any cloud server.
+                <strong>PDF &amp; Document Tools (Merge, Split, Extract, Rotate, Compress):</strong> Processed directly inside your web browser using PDF-lib, PDF.js Web Workers, and browser memory. Uploaded PDF files are not transferred to ToolStack backend storage.
               </li>
               <li>
-                <strong>Image Tools (Resizing, Compression, Format Conversion, Cropping):</strong> Executed in-memory via the HTML5 Canvas API and browser graphics pipelines.
+                <strong>Image Tools (Resizing, Compression, Format Conversion, Filters):</strong> Executed in-memory via the HTML5 Canvas API and browser graphics pipelines.
               </li>
               <li>
-                <strong>Developer &amp; Security Tools (JSON Validator, Base64, Password Generator, Hash Digests):</strong> All cryptographic computations (such as SHA-256, HMAC, AES, and UUID generation) use the browser&apos;s native <code>window.crypto.subtle</code> CSPRNG engine.
+                <strong>Developer &amp; Security Tools (JSON Validator, Base64, Bcrypt, Hash Digests):</strong> Computed locally via JavaScript and <code>window.crypto.subtle</code>.
               </li>
               <li>
-                <strong>Financial &amp; Conversion Calculators:</strong> Computed instantly in real-time on your processor with IEEE 754 precision math.
+                <strong>Financial &amp; Conversion Calculators:</strong> Computed locally in real time using IEEE 754 arithmetic.
+              </li>
+              <li>
+                <strong>AI Generation Tools (Server-Assisted):</strong> When you submit a prompt in an AI utility, the prompt text is sent to our backend proxy route (<code>/api/gemini/generate</code>) and processed using the Google Gemini API. ToolStack does not archive AI prompts to a database.
+              </li>
+              <li>
+                <strong>Live Network Diagnostics (SSL Checker, HTTP Headers, DNS Lookup):</strong> When you inspect a hostname or URL, our backend proxy (<code>/api/tools/ssl-check</code>, <code>/api/tools/headers</code>) or Google DNS-over-HTTPS (<code>dns.google</code>) queries that public host on demand.
               </li>
             </ul>
             <div className="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/40 rounded-xl border border-emerald-200/80 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 font-medium">
-              ✓ Summary: Your files and raw data never leave your computer or smartphone, guaranteeing zero server leakage, zero eavesdropping, and absolute privacy.
+              Summary: Uploaded PDFs and images remain in your browser memory, while AI prompts and live hostname lookups transmit only the query you submit to return your result.
             </div>
           </section>
 
@@ -275,7 +281,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
                   B. Optional User Account Credentials (Firebase Auth)
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  All 50+ basic tools are completely free without requiring registration. However, if you choose to create a ToolStack account to access Member Tools or sync your tool favorites across devices, we securely store your email address, display name, and unique Firebase UID via Google Firebase Authentication. Passwords are encrypted with salt and hash by Google Firebase and are never visible to us.
+                  Core public utilities are free without requiring registration. If you choose to create a ToolStack account to access Member Tools or sync favorites, custom stacks, and recent tool history across devices, we store your email address, display name, and Firebase UID via Google Firebase Authentication and Cloud Firestore.
                 </p>
               </div>
 
@@ -284,7 +290,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
                   C. Voluntary Tool Feedback &amp; Bug Reports
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  When you submit a star rating, user feedback, or bug report through the interactive feedback widget on any tool page, your comments, selected ratings, and timestamp are saved in Google Cloud Firestore to help our engineering team resolve issues and improve utility features.
+                  When you submit a star rating, user feedback, or bug report through the interactive feedback widget on any tool page, your comments, selected ratings, and timestamp are saved in Google Cloud Firestore to help us resolve issues and improve utility features.
                 </p>
               </div>
             </div>
@@ -297,7 +303,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
               Google AdSense &amp; Advertising Disclosure
             </h2>
             <p>
-              To maintain all 50+ tools as 100% free public utilities without paywalls or mandatory subscriptions, ToolStack displays advertisements served by <strong>Google AdSense</strong> (Publisher ID: <code>{publisherId}</code>).
+              To maintain ToolStack utilities as free public tools without paywalls or mandatory subscriptions, ToolStack displays advertisements served by <strong>Google AdSense</strong> (Publisher ID: <code>{publisherId}</code>).
             </p>
 
             <div className="space-y-2 text-xs sm:text-sm">
@@ -438,13 +444,13 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
             </p>
             <ul className="list-disc pl-5 space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
               <li>
-                <strong>Google LLC (Firebase &amp; Google Cloud):</strong> Provides cloud authentication services and Firestore database for optional accounts, ratings, and tool bug feedback under enterprise-grade encryption.
+                <strong>Google LLC (Firebase, Cloud Firestore &amp; Gemini API):</strong> Provides optional cloud authentication, Cloud Firestore persistence for saved tool favorites, history, ratings, and feedback, and Gemini API generation for explicitly triggered AI tools.
               </li>
               <li>
-                <strong>Google AdSense:</strong> Serves programmatic advertisements (multiplex, in-feed, and banner units) to sustain our free platform.
+                <strong>Google AdSense &amp; Google DNS-over-HTTPS:</strong> Serves programmatic advertisements and resolves public DNS record lookups requested in the DNS Lookup utility.
               </li>
               <li>
-                <strong>Vercel Inc.:</strong> Provides global Edge CDN, web server hosting, and DNS resolution to deliver fast load times worldwide.
+                <strong>Vercel Inc.:</strong> Provides web hosting, CDN routing, and serverless API endpoints for live SSL/HTTP header diagnostics and AI requests.
               </li>
             </ul>
           </section>

@@ -104,10 +104,10 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onGoHome }) => {
 
           <section className="space-y-2">
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              2. Description of Service &amp; Client-Side Processing
+              2. Description of Service &amp; Processing Modes
             </h2>
             <p>
-              ToolStack provides a suite of online digital utilities, document tools, image converters, calculators, and developer tools. All core processing is performed client-side within the user's web browser using technologies including WebAssembly, Web Workers, and HTML5 Canvas. ToolStack does not store, inspect, or retain user files on remote servers.
+              ToolStack provides a suite of online digital utilities, document tools, image converters, calculators, developer tools, AI helpers, and live network diagnostics. Core file-processing and mathematical tools run locally inside the user&apos;s web browser without persistent server storage. Explicitly marked AI tools transmit only the prompt text you submit to our backend API route for generation, and DNS/SSL/HTTP diagnostic tools inspect the public hostnames or URLs you specify on demand.
             </p>
           </section>
 

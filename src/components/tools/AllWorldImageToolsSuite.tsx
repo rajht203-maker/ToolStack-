@@ -292,7 +292,7 @@ export const AllWorldImageToolsSuite: React.FC<AllWorldImageToolsSuiteProps> = (
           }
           ctx.putImageData(imgData, 0, 0);
           outputName = `Chromatic-Aberration-${file?.name || 'photo.png'}`;
-          setFeedback('Optical lens chromatic dispersion and RGB channel fringing simulated.');
+          setFeedback('Optical lens chromatic dispersion and RGB channel fringing applied.');
           break;
         }
 

@@ -41,6 +41,7 @@ export const MegaPdfAndImageToolsSuite: React.FC<MegaPdfAndImageToolsSuiteProps>
   const [outputName, setOutputName] = useState('processed-output');
   const [asciiResult, setAsciiResult] = useState<string | null>(null);
   const [copiedAscii, setCopiedAscii] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   // Dynamic schema-driven field state
   const [formValues, setFormValues] = useState<Record<string, string>>(() => {
@@ -751,7 +752,7 @@ export const MegaPdfAndImageToolsSuite: React.FC<MegaPdfAndImageToolsSuiteProps>
       setOutputName(`${tool.id}-generated.pdf`);
       onSuccess(`Successfully compiled print-ready document with verified parameters.`);
     } catch (err: any) {
-      alert(`Document generation error: ${err.message || 'Failed to compile PDF'}`);
+      setPdfError(`Document generation error: ${err?.message || 'Failed to compile PDF'}`);
     } finally {
       setIsProcessing(false);
     }
@@ -1059,9 +1060,17 @@ export const MegaPdfAndImageToolsSuite: React.FC<MegaPdfAndImageToolsSuiteProps>
                       })}
                     </div>
 
-                    <div className="pt-2">
+                    <div className="pt-2 space-y-2">
+                      {pdfError && (
+                        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+                          {pdfError}
+                        </div>
+                      )}
                       <button
-                        onClick={processPdfTool}
+                        onClick={() => {
+                          setPdfError(null);
+                          processPdfTool();
+                        }}
                         className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                       >
                         <Sparkles className="w-4 h-4" /> Compile & Preview PDF

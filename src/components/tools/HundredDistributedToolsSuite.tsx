@@ -103,6 +103,9 @@ export const HundredDistributedToolsSuite: React.FC<HundredDistributedToolsSuite
 }) => {
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [aiLiveLoading, setAiLiveLoading] = useState(false);
+  const [aiLiveError, setAiLiveError] = useState<string | null>(null);
+  const [aiLiveOutput, setAiLiveOutput] = useState('');
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -982,6 +985,31 @@ ${aiInputText}`;
       contextUsedPct: ((estTokens / 1000000) * 100).toFixed(4)
     };
   }, [aiSystemPrompt]);
+
+  const runLiveGeminiPrompt = async () => {
+    setAiLiveLoading(true);
+    setAiLiveError(null);
+    try {
+      const res = await fetch('/api/gemini/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'ai-tool',
+          toolName: tool.name,
+          systemInstruction: `You are ${aiPersonaDomain}. Tone: ${aiTone}.`,
+          prompt: aiInputText,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `Gemini AI request failed (HTTP ${res.status})`);
+      setAiLiveOutput(data.result || '');
+      onSuccess(`Executed ${tool.name} with Gemini AI`);
+    } catch (err: any) {
+      setAiLiveError(err?.message || 'Unable to reach Gemini AI service.');
+    } finally {
+      setAiLiveLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
@@ -2058,20 +2086,56 @@ ${aiInputText}`;
             />
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Master AI System Prompt</span>
-              <button
-                onClick={() => copyToClipboard(aiSystemPrompt)}
-                className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
-                <span>Copy Master Prompt</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={runLiveGeminiPrompt}
+                  disabled={aiLiveLoading}
+                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {aiLiveLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  <span>{aiLiveLoading ? 'Running Gemini AI...' : 'Run Prompt with Gemini AI'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(aiSystemPrompt)}
+                  className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>Copy Master Prompt</span>
+                </button>
+              </div>
             </div>
             <pre className="p-4 bg-slate-900 text-slate-200 rounded-2xl font-mono text-xs whitespace-pre-wrap">
               {aiSystemPrompt}
             </pre>
+
+            {aiLiveError && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+                {aiLiveError}
+              </div>
+            )}
+
+            {aiLiveOutput && (
+              <div className="space-y-1.5 pt-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Live Gemini AI Response</span>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(aiLiveOutput)}
+                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 cursor-pointer"
+                  >
+                    Copy Response
+                  </button>
+                </div>
+                <pre className="p-4 bg-slate-950 text-emerald-100 rounded-2xl font-mono text-xs whitespace-pre-wrap border border-emerald-900/40">
+                  {aiLiveOutput}
+                </pre>
+              </div>
+            )}
           </div>
         </div>
       )}

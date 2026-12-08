@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { BrandLogo } from './BrandLogo';
 import { 
   X, 
   Mail, 
@@ -139,7 +140,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </button>
 
         {/* Header */}
-        <div className="text-center space-y-1 mb-6">
+        <div className="text-center space-y-1.5 mb-6">
+          <div className="flex justify-center mb-1">
+            <BrandLogo className="w-14 h-14 rounded-2xl shadow-lg shadow-indigo-500/20 border border-indigo-400/30" />
+          </div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-full text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Cloud Sync & History</span>

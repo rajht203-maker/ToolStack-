@@ -56,8 +56,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onGoHome }) => {
       });
       setSubmitted(true);
     } catch (err: any) {
-      // Fallback: success state shown to user while offering direct mailto
-      setSubmitted(true);
+      setErrorMsg(
+        err?.message
+          ? `Unable to submit via the feedback service (${err.message}). Please email contact@toolstack.app directly.`
+          : 'Unable to submit via the feedback service right now. Please email contact@toolstack.app directly.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -65,7 +68,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onGoHome }) => {
 
   const seoConfig = {
     seoTitle: 'Contact Us – Support & Feedback | ToolStack',
-    seoDescription: 'Have questions, tool requests, or partnership inquiries? Contact the ToolStack engineering team. Real response within 24-48 business hours.',
+    seoDescription: 'Report bugs, suggest new tools, or share feedback with the ToolStack team.',
     canonicalUrl: `${origin}/contact`,
     indexable: true,
     keywords: ['contact ToolStack', 'toolstack support', 'feature request toolstack', 'report a bug'],
@@ -123,7 +126,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onGoHome }) => {
           </h1>
           
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl font-normal">
-            We love hearing from users! Whether you want to report a bug, suggest a new tool, ask about our client-side architecture, or discuss enterprise partnerships, our engineers read every message.
+            Use this form or the email below to report a broken tool, suggest a utility, or share feedback about ToolStack.
           </p>
 
           <div className="flex flex-wrap items-center gap-6 pt-5 mt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
@@ -132,8 +135,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onGoHome }) => {
               <span><strong>Email:</strong> contact@toolstack.app</span>
             </div>
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-emerald-500" />
-              <span><strong>Response Time:</strong> 24 to 48 business hours</span>
+              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              <span><strong>Support Channel:</strong> Feedback Form &amp; Email</span>
             </div>
           </div>
         </header>

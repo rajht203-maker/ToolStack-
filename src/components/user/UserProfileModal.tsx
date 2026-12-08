@@ -23,6 +23,7 @@ import {
   Lock
 } from 'lucide-react';
 import { maskEmail, maskName, isPrivacyModeEnabled, setPrivacyMode } from '../../utils/privacy';
+import { ConfirmModal } from '../common/ConfirmModal';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -54,6 +55,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [privacyMasked, setPrivacyMasked] = useState<boolean>(() => isPrivacyModeEnabled());
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   const togglePrivacy = () => {
     const next = !privacyMasked;
@@ -424,12 +426,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   Remove all tool execution history logs from your account and local storage permanently.
                 </p>
                 <button
-                  onClick={() => {
-                    if (confirm('Are you sure you want to clear your entire execution history?')) {
-                      clearHistory();
-                    }
-                  }}
-                  className="mt-2 px-4 py-2 bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-semibold transition-colors"
+                  onClick={() => setConfirmClearOpen(true)}
+                  className="mt-2 min-h-[44px] px-4 py-2 bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-semibold transition-colors"
                 >
                   Clear Tool History
                 </button>
@@ -458,6 +456,19 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </button>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmClearOpen}
+        title="Clear Execution History"
+        message="Are you sure you want to permanently clear your entire tool execution history?"
+        confirmLabel="Clear History"
+        variant="danger"
+        onConfirm={() => {
+          clearHistory();
+          setConfirmClearOpen(false);
+        }}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </div>
   );
 };

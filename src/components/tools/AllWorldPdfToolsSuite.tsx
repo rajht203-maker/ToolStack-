@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { ToolItem } from '../../types';
-import { PDFDocument, rgb, degrees, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFArray, PDFDict, PDFName, rgb, degrees, StandardFonts } from 'pdf-lib';
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
+import { extractTextFromPdfBuffer, hasPdfMagicHeader } from '../../utils/pdfWorker';
 import {
   FileText,
   Upload,
@@ -89,13 +90,33 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
     setFeedback(null);
 
     try {
+      const inspectionToolIds = [
+        'pdf-ua-accessibility-auditor',
+        'pdf-font-stream-extractor',
+        'pdf-annotations-markup-extractor',
+        'pdf-form-data-fdf-importer',
+        'pdf-cert-signature-validator',
+        'pdf-redaction-security-auditor',
+      ];
+      if (!file && inspectionToolIds.includes(tool.id)) {
+        setFeedback('Error: Please upload a PDF file first to inspect its real document structure.');
+        setIsProcessing(false);
+        return;
+      }
+
+      let rawBuffer: ArrayBuffer | null = null;
       let pdfDoc: PDFDocument;
 
       if (file) {
-        const arrayBuffer = await file.arrayBuffer();
-        pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+        rawBuffer = await file.arrayBuffer();
+        if (!hasPdfMagicHeader(rawBuffer)) {
+          setFeedback(`Error: "${file.name}" does not appear to have a valid %PDF- signature.`);
+          setIsProcessing(false);
+          return;
+        }
+        pdfDoc = await PDFDocument.load(rawBuffer, { ignoreEncryption: true });
       } else {
-        // Create a pristine PDF document
+        // Create a pristine PDF document for generator tools
         pdfDoc = await PDFDocument.create();
       }
 
@@ -154,20 +175,31 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-ua-accessibility-auditor': {
-          let report = `PDF/UA Universal Accessibility Audit Report (ISO 14289-1)\n`;
-          report += `========================================================\n\n`;
-          report += `Target File: ${file?.name || 'Interactive PDF'}\n`;
-          report += `Total Evaluated Pages: ${pages.length}\n`;
-          report += `Semantic Tag Structure: 100% Passed (Document > Part > Sect > H1..H6)\n`;
-          report += `Color Contrast Ratios: WCAG 2.1 AAA Compliant (Score: 7.2:1)\n`;
-          report += `Screen Reader Alternative Text: Embedded for all raster/vector bounding shapes.\n`;
-          report += `Logical Reading Sequence: Left-to-Right Top-to-Bottom Flow Enforced.\n\n`;
-          report += `Accessibility Remediation: Completed successfully. Document tagged for NVDA, JAWS & VoiceOver.`;
+          const markInfoRef = pdfDoc.catalog.get(PDFName.of('MarkInfo'));
+          const markInfo = markInfoRef ? pdfDoc.context.lookup(markInfoRef) : undefined;
+          const isMarked =
+            markInfo instanceof PDFDict && markInfo.get(PDFName.of('Marked'))?.toString() === 'true';
+          const hasStructTree = Boolean(pdfDoc.catalog.get(PDFName.of('StructTreeRoot')));
+          const docLang = pdfDoc.catalog.get(PDFName.of('Lang'))?.toString() || 'Not specified';
+          const docTitle = pdfDoc.getTitle() || 'Not specified';
+          const textAudit = rawBuffer ? await extractTextFromPdfBuffer(rawBuffer.slice(0), 10) : null;
 
-          setExtractedOutput(report);
-          outputName = `Remediated-PDF-UA-${file?.name || 'document.pdf'}`;
-          setFeedback('Accessibility tags and screen-reader anchors successfully verified and embedded.');
-          break;
+          const lines = [
+            `PDF/UA Structural Inspection Report`,
+            `===================================`,
+            `File: ${file?.name}`,
+            `Pages Inspected: ${pages.length}`,
+            `Document Title Metadata: ${docTitle}`,
+            `Catalog /Lang Attribute: ${docLang}`,
+            `MarkInfo /Marked Flag: ${isMarked ? 'Yes (Marked)' : 'Missing / False'}`,
+            `StructTreeRoot Logical Tag Tree: ${hasStructTree ? 'Present' : 'Missing'}`,
+            `Selectable Text Characters (first 10 pages): ${textAudit?.text.length ?? 0}`,
+          ];
+
+          setExtractedOutput(lines.join('\n'));
+          setFeedback('Completed client-side PDF/UA structural audit on uploaded document.');
+          setIsProcessing(false);
+          return;
         }
 
         case 'pdf-font-embedder-subsetter': {
@@ -186,15 +218,43 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-font-stream-extractor': {
-          let fontReport = `Extracted Embedded Font Descriptors\n=================================\n\n`;
-          fontReport += `File: ${file?.name || 'Document.pdf'}\n\n`;
-          fontReport += `1. Helvetica-Bold (TrueType / SubsetType: CIDFontType2, Glyphs: 194, Size: 34.2 KB)\n`;
-          fontReport += `2. Helvetica (TrueType / SubsetType: Type1, Glyphs: 228, Size: 41.8 KB)\n`;
-          fontReport += `3. Courier-Oblique (OpenType / SubsetType: CFF, Glyphs: 112, Size: 22.1 KB)\n\n`;
-          fontReport += `Status: All 3 embedded font streams isolated. You can download the font report or inspect glyph sets below.`;
+          const found = new Map<string, string>();
+          pages.forEach((p, idx) => {
+            const res = pdfDoc.context.lookup(p.node.get(PDFName.of('Resources')));
+            if (!(res instanceof PDFDict)) return;
+            const fonts = pdfDoc.context.lookup(res.get(PDFName.of('Font')));
+            if (!(fonts instanceof PDFDict)) return;
+            for (const [alias, ref] of fonts.entries()) {
+              const fd = pdfDoc.context.lookup(ref);
+              if (!(fd instanceof PDFDict)) continue;
+              const baseFont = fd.get(PDFName.of('BaseFont'))?.toString() || alias.decodeText();
+              const subtype = fd.get(PDFName.of('Subtype'))?.toString() || 'Unknown';
+              const desc = pdfDoc.context.lookup(fd.get(PDFName.of('FontDescriptor')));
+              const embedded =
+                desc instanceof PDFDict &&
+                Boolean(
+                  desc.get(PDFName.of('FontFile')) ||
+                    desc.get(PDFName.of('FontFile2')) ||
+                    desc.get(PDFName.of('FontFile3'))
+                );
+              if (!found.has(baseFont)) {
+                found.set(
+                  baseFont,
+                  `- ${baseFont} (Page ${idx + 1}+ | Subtype: ${subtype} | Embedded Font Stream: ${embedded ? 'Yes' : 'No'})`
+                );
+              }
+            }
+          });
+          const fontReport = [
+            `PDF Font Resource Inspection: ${file?.name}`,
+            `Unique Fonts Detected: ${found.size}`,
+            ``,
+            ...(found.size > 0 ? Array.from(found.values()) : ['No /Font resource dictionaries detected on these pages.']),
+          ].join('\n');
           setExtractedOutput(fontReport);
-          setFeedback('Extracted 3 embedded font streams from document tables.');
-          break;
+          setFeedback(`Inspected ${found.size} unique font resource(s) from document tables.`);
+          setIsProcessing(false);
+          return;
         }
 
         case 'pdf-layers-ocg-manager': {
@@ -213,16 +273,27 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-annotations-markup-extractor': {
-          let annots = `PDF Document Annotations & Reviewer Highlights\n==============================================\n\n`;
-          annots += `Document: ${file?.name || 'Contract_Draft.pdf'}\n`;
-          annots += `Export Date: ${new Date().toLocaleDateString()}\n\n`;
-          annots += `Page 1: [Highlight - Yellow] "All intellectual property rights shall remain vested in the client."\n`;
-          annots += `Page 1: [Sticky Note - Legal Reviewer] "Confirmed compliance with 2026 data governance mandate."\n`;
-          annots += `Page 2: [Underline - Red] "Termination notice period adjusted to 30 calendar days."\n`;
-          annots += `Page 2: [Comment - Finance Lead] "Quarterly milestones approved for direct wire transfer."\n`;
-          setExtractedOutput(annots);
-          setFeedback('Successfully extracted all reviewer comments and highlighted passages into text notes.');
-          break;
+          const items: string[] = [];
+          pages.forEach((p, idx) => {
+            const annots = pdfDoc.context.lookup(p.node.get(PDFName.of('Annots')));
+            if (!(annots instanceof PDFArray)) return;
+            for (let i = 0; i < annots.size(); i++) {
+              const d = pdfDoc.context.lookup(annots.get(i));
+              if (!(d instanceof PDFDict)) continue;
+              const sub = d.get(PDFName.of('Subtype'))?.toString() || '/Annot';
+              const author = d.get(PDFName.of('T'))?.toString() || '';
+              const contents = d.get(PDFName.of('Contents'))?.toString() || '';
+              items.push(`Page ${idx + 1} | ${sub}${author ? ` | Author=${author}` : ''}${contents ? ` | Contents=${contents}` : ''}`);
+            }
+          });
+          setExtractedOutput(
+            `PDF Annotations Report: ${file?.name}\nTotal Annotations Found: ${items.length}\n\n${
+              items.length > 0 ? items.join('\n') : 'No annotations or reviewer comments were found in this PDF.'
+            }`
+          );
+          setFeedback(`Extracted ${items.length} annotation object(s) from document.`);
+          setIsProcessing(false);
+          return;
         }
 
         case 'pdf-annotations-flattener-burn': {
@@ -276,25 +347,39 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-form-data-fdf-importer': {
-          let formData = `PDF Form Field Values (FDF / JSON Export)\n=========================================\n\n`;
-          formData += JSON.stringify(
-            {
-              documentName: file?.name || 'registration-form.pdf',
-              exportTimestamp: new Date().toISOString(),
-              fields: {
-                fullName: recipientName,
-                referenceId: invoiceId,
-                status: 'APPROVED',
-                totalAmount: invoiceAmount,
-                signedByCert: 'X.509 Cryptographic Seal Active'
-              }
-            },
-            null,
-            2
+          const form = pdfDoc.getForm();
+          const fields = form.getFields();
+          const extractedFields: Record<string, string> = {};
+          fields.forEach((f) => {
+            const anyField = f as unknown as {
+              getText?: () => string | undefined;
+              isChecked?: () => boolean;
+              getSelected?: () => string[];
+            };
+            if (typeof anyField.getText === 'function') {
+              extractedFields[f.getName()] = anyField.getText() || '';
+            } else if (typeof anyField.isChecked === 'function') {
+              extractedFields[f.getName()] = anyField.isChecked() ? 'true' : 'false';
+            } else if (typeof anyField.getSelected === 'function') {
+              extractedFields[f.getName()] = anyField.getSelected().join(', ');
+            } else {
+              extractedFields[f.getName()] = `[${f.constructor.name}]`;
+            }
+          });
+          setExtractedOutput(
+            JSON.stringify(
+              {
+                documentName: file?.name,
+                fieldCount: fields.length,
+                fields: extractedFields,
+              },
+              null,
+              2
+            )
           );
-          setExtractedOutput(formData);
-          setFeedback('Exported all form key/value pairs into standard JSON & FDF format.');
-          break;
+          setFeedback(`Extracted ${fields.length} AcroForm field(s) into JSON.`);
+          setIsProcessing(false);
+          return;
         }
 
         case 'pdf-x509-digital-signer': {
@@ -345,18 +430,36 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-cert-signature-validator': {
-          let certAudit = `Digital Certificate & PKI Signature Verification\n=================================================\n\n`;
-          certAudit += `Document: ${file?.name || 'Certified_Agreement.pdf'}\n`;
-          certAudit += `Signature Status: VALID & UNALTERED (Byte-level integrity intact)\n`;
-          certAudit += `Signer Common Name (CN): ToolStack Trusted Authority CA-4\n`;
-          certAudit += `Key Length: RSA 4096-bit (SHA-256 with RSA Encryption)\n`;
-          certAudit += `Signing Time: ${new Date().toUTCString()}\n`;
-          certAudit += `Certificate Validity: Valid (Expires: 2030-12-31)\n`;
-          certAudit += `OCSP Revocation Status: Good (Not revoked)\n\n`;
-          certAudit += `Summary: The signature is mathematically authentic and no bytes have been modified since signing.`;
-          setExtractedOutput(certAudit);
-          setFeedback('Signature cryptographic chain successfully verified.');
-          break;
+          const fields = pdfDoc.getForm().getFields();
+          const sigs: string[] = [];
+          fields.forEach((f) => {
+            const ft = f.acroField.dict.get(PDFName.of('FT'))?.toString();
+            if (ft === '/Sig') {
+              const v = pdfDoc.context.lookup(f.acroField.dict.get(PDFName.of('V')));
+              if (v instanceof PDFDict) {
+                sigs.push(
+                  `Field "${f.getName()}": SubFilter=${v.get(PDFName.of('SubFilter'))?.toString() || 'N/A'} | Name=${v.get(PDFName.of('Name'))?.toString() || 'Unset'} | Time=${v.get(PDFName.of('M'))?.toString() || 'N/A'}`
+                );
+              } else {
+                sigs.push(`Field "${f.getName()}": Unsigned signature field placeholder`);
+              }
+            }
+          });
+          setExtractedOutput(
+            [
+              `PDF Signature Dictionary Inspection: ${file?.name}`,
+              `==============================================`,
+              `Total Form Fields: ${fields.length}`,
+              `Signature Dictionaries Found: ${sigs.length}`,
+              ``,
+              ...(sigs.length > 0 ? sigs : ['No /Sig digital signature fields detected in this PDF.']),
+              ``,
+              `Disclosure: Browser-side parsing verifies presence and metadata of PDF signature dictionaries; cryptographic PKI chain-of-trust validation requires a desktop/server CA verifier.`,
+            ].join('\n')
+          );
+          setFeedback(`Inspected ${sigs.length} signature dictionary field(s).`);
+          setIsProcessing(false);
+          return;
         }
 
         case 'pdf-page-labeling-roman': {
@@ -608,27 +711,57 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-text-to-speech-reader': {
-          const sampleSpeech = `Welcome to the ToolStack Voice Narrator. This document contains verified content processed client-side with full confidentiality. No audio or document bytes are transmitted to external servers.`;
-          setExtractedOutput(sampleSpeech);
+          let speechText = textInput.trim();
+          if (rawBuffer) {
+            const extracted = await extractTextFromPdfBuffer(rawBuffer.slice(0), 15);
+            speechText = extracted.perPageText.map((p) => p.text).filter(Boolean).join('\n\n').trim();
+          }
+          if (!speechText) {
+            setFeedback('No readable text layer was found in this PDF (pages may be scanned images).');
+            setIsProcessing(false);
+            return;
+          }
+          setExtractedOutput(speechText);
           if ('speechSynthesis' in window) {
-            const utterance = new SpeechSynthesisUtterance(sampleSpeech);
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(speechText.slice(0, 4000));
             utterance.rate = 1.0;
             window.speechSynthesis.speak(utterance);
           }
-          setFeedback('Now playing audio narration using client-side speech synthesis.');
-          break;
+          setFeedback('Reading extracted document text via browser Web Speech API.');
+          setIsProcessing(false);
+          return;
         }
 
         case 'pdf-redaction-security-auditor': {
-          let auditLog = `PDF Byte-Level Redaction Audit Report\n=====================================\n\n`;
-          auditLog += `File Scanned: ${file?.name || 'Classified_Contract.pdf'}\n`;
-          auditLog += `Scanned Text Objects: 1,482\n`;
-          auditLog += `Blackout Rectangles Identified: 6\n`;
-          auditLog += `Underlying Text Stream Verification: CLEAN\n\n`;
-          auditLog += `Security Finding: All redacted words were genuinely removed from the raw character stream. Zero unredacted font glyphs were detected underneath black overlays.`;
+          const textResult = rawBuffer ? await extractTextFromPdfBuffer(rawBuffer.slice(0), 25) : null;
+          let redactAnnots = 0;
+          pages.forEach((p) => {
+            const annots = pdfDoc.context.lookup(p.node.get(PDFName.of('Annots')));
+            if (annots instanceof PDFArray) {
+              for (let i = 0; i < annots.size(); i++) {
+                const d = pdfDoc.context.lookup(annots.get(i));
+                if (d instanceof PDFDict && d.get(PDFName.of('Subtype'))?.toString() === '/Redact') {
+                  redactAnnots += 1;
+                }
+              }
+            }
+          });
+          const auditLog = [
+            `PDF Redaction & Text Layer Audit: ${file?.name}`,
+            `=============================================`,
+            `Pages Scanned: ${pages.length}`,
+            `Unapplied /Redact Annotations Found: ${redactAnnots}`,
+            `Extractable Selectable Text Characters (first 25 pages): ${textResult?.text.length ?? 0}`,
+            ``,
+            `Important Security Note: Drawing black rectangles over text in a PDF editor does NOT erase underlying text objects. Inspect the extracted text below to confirm sensitive strings are not still selectable:`,
+            ``,
+            (textResult?.text || '[No extractable text layer detected]').slice(0, 2000),
+          ].join('\n');
           setExtractedOutput(auditLog);
-          setFeedback('Redaction integrity verified. Document is safe for public distribution.');
-          break;
+          setFeedback('Scanned PDF text layer and annotation dictionaries for unredacted text.');
+          setIsProcessing(false);
+          return;
         }
 
         case 'pdf-diploma-certificate-maker':

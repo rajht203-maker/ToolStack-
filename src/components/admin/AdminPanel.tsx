@@ -47,6 +47,7 @@ import { getAllFeedback, updateFeedbackStatus, deleteFeedbackItem } from '../../
 import { ToolFeedback, FeedbackType } from '../../types';
 import { SEOAuditDashboard } from './SEOAuditDashboard';
 import { ToolEditModal } from './ToolEditModal';
+import { ConfirmModal } from '../common/ConfirmModal';
 
 interface AdminPanelProps {
   onClose: () => void;
@@ -71,6 +72,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    variant: 'danger' | 'warning' | 'primary';
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
 
   // --- Site Settings State ---
   const [announcement, setAnnouncement] = useState('ToolStack v3.0 is live! 75+ client-side tools with AI prompt & token builders.');
@@ -227,24 +236,34 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
   }, [activeTab, isAuthorized]);
 
   const handleUpdateFeedbackStatus = async (feedbackId: string, status: 'pending' | 'reviewed' | 'resolved') => {
+    setAdminError(null);
     try {
       await updateFeedbackStatus(feedbackId, status);
       setFeedbackList(prev => prev.map(f => f.id === feedbackId ? { ...f, status } : f));
       await logAdminAction('UPDATE_FEEDBACK_STATUS', `Updated feedback ${feedbackId} to ${status}`);
     } catch (err: any) {
-      alert(`Error updating feedback status: ${err.message}`);
+      setAdminError(`Error updating feedback status: ${err.message}`);
     }
   };
 
-  const handleDeleteFeedback = async (feedbackId: string) => {
-    if (!window.confirm('Delete this feedback entry?')) return;
-    try {
-      await deleteFeedbackItem(feedbackId);
-      setFeedbackList(prev => prev.filter(f => f.id !== feedbackId));
-      await logAdminAction('DELETE_FEEDBACK', `Deleted feedback entry ${feedbackId}`);
-    } catch (err: any) {
-      alert(`Error deleting feedback: ${err.message}`);
-    }
+  const handleDeleteFeedback = (feedbackId: string) => {
+    setConfirmDialog({
+      title: 'Delete Feedback Entry',
+      message: 'Delete this feedback entry permanently?',
+      confirmLabel: 'Delete',
+      variant: 'danger',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        setAdminError(null);
+        try {
+          await deleteFeedbackItem(feedbackId);
+          setFeedbackList(prev => prev.filter(f => f.id !== feedbackId));
+          await logAdminAction('DELETE_FEEDBACK', `Deleted feedback entry ${feedbackId}`);
+        } catch (err: any) {
+          setAdminError(`Error deleting feedback: ${err.message}`);
+        }
+      }
+    });
   };
 
   const handleSaveSettings = async () => {
@@ -288,51 +307,71 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
     }
   };
 
-  const handleRoleToggle = async (targetUser: UserProfile) => {
+  const handleRoleToggle = (targetUser: UserProfile) => {
     const targetUid = targetUser.userId || (targetUser as any).uid;
     const newTargetRole = targetUser.role === 'admin' ? 'user' : 'admin';
-    const confirmMsg = `Are you sure you want to change ${targetUser.email}'s role to ${newTargetRole.toUpperCase()}?`;
-    if (!window.confirm(confirmMsg)) return;
-
-    try {
-      await updateUserRole(targetUid, newTargetRole);
-      setUsersList(prev => 
-        prev.map(u => (u.userId || (u as any).uid) === targetUid ? { ...u, role: newTargetRole } : u)
-      );
-    } catch (err: any) {
-      alert(`Error updating role: ${err.message}`);
-    }
+    setConfirmDialog({
+      title: 'Change User Role',
+      message: `Are you sure you want to change ${targetUser.email}'s role to ${newTargetRole.toUpperCase()}?`,
+      confirmLabel: `Set ${newTargetRole.toUpperCase()}`,
+      variant: 'warning',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        setAdminError(null);
+        try {
+          await updateUserRole(targetUid, newTargetRole);
+          setUsersList(prev =>
+            prev.map(u => (u.userId || (u as any).uid) === targetUid ? { ...u, role: newTargetRole } : u)
+          );
+        } catch (err: any) {
+          setAdminError(`Error updating role: ${err.message}`);
+        }
+      }
+    });
   };
 
-  const handleStatusToggle = async (targetUser: UserProfile) => {
+  const handleStatusToggle = (targetUser: UserProfile) => {
     const targetUid = targetUser.userId || (targetUser as any).uid;
     const currentStatus = targetUser.status || 'active';
     const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
-    const confirmMsg = `Are you sure you want to set ${targetUser.email} status to ${newStatus.toUpperCase()}?`;
-    if (!window.confirm(confirmMsg)) return;
-
-    try {
-      await updateUserStatus(targetUid, newStatus);
-      setUsersList(prev => 
-        prev.map(u => (u.userId || (u as any).uid) === targetUid ? { ...u, status: newStatus } : u)
-      );
-    } catch (err: any) {
-      alert(`Error updating status: ${err.message}`);
-    }
+    setConfirmDialog({
+      title: 'Update Account Status',
+      message: `Are you sure you want to set ${targetUser.email} status to ${newStatus.toUpperCase()}?`,
+      confirmLabel: `Set ${newStatus.toUpperCase()}`,
+      variant: 'warning',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        setAdminError(null);
+        try {
+          await updateUserStatus(targetUid, newStatus);
+          setUsersList(prev =>
+            prev.map(u => (u.userId || (u as any).uid) === targetUid ? { ...u, status: newStatus } : u)
+          );
+        } catch (err: any) {
+          setAdminError(`Error updating status: ${err.message}`);
+        }
+      }
+    });
   };
 
-  const handleDeleteUser = async (targetUser: UserProfile) => {
+  const handleDeleteUser = (targetUser: UserProfile) => {
     const targetUid = targetUser.userId || (targetUser as any).uid;
-    if (!window.confirm(`Permanently delete account for ${targetUser.email}? This action cannot be undone.`)) {
-      return;
-    }
-
-    try {
-      await deleteUserAccount(targetUid);
-      setUsersList(prev => prev.filter(u => (u.userId || (u as any).uid) !== targetUid));
-    } catch (err: any) {
-      alert(`Error deleting user: ${err.message}`);
-    }
+    setConfirmDialog({
+      title: 'Delete User Account',
+      message: `Permanently delete account for ${targetUser.email}? This action cannot be undone.`,
+      confirmLabel: 'Delete Account',
+      variant: 'danger',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        setAdminError(null);
+        try {
+          await deleteUserAccount(targetUid);
+          setUsersList(prev => prev.filter(u => (u.userId || (u as any).uid) !== targetUid));
+        } catch (err: any) {
+          setAdminError(`Error deleting user: ${err.message}`);
+        }
+      }
+    });
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -358,14 +397,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
     }
   };
 
-  const handleClearLogs = async () => {
-    if (!window.confirm('Clear all audit logs? This cannot be undone.')) return;
-    try {
-      await clearAdminLogs();
-      setLogsList([]);
-    } catch (err: any) {
-      alert(`Error clearing logs: ${err.message}`);
-    }
+  const handleClearLogs = () => {
+    setConfirmDialog({
+      title: 'Clear Audit Logs',
+      message: 'Clear all admin audit logs? This action cannot be undone.',
+      confirmLabel: 'Clear Logs',
+      variant: 'danger',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        setAdminError(null);
+        try {
+          await clearAdminLogs();
+          setLogsList([]);
+        } catch (err: any) {
+          setAdminError(`Error clearing logs: ${err.message}`);
+        }
+      }
+    });
   };
 
   const handleExportLogs = () => {
@@ -440,6 +488,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8 animate-in fade-in duration-200">
+      {adminError && (
+        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{adminError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAdminError(null)}
+            className="text-rose-600 dark:text-rose-400 font-bold hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div className="flex items-center gap-3">
@@ -1530,6 +1593,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
           </div>
         </div>
       )}
+      <ConfirmModal
+        isOpen={Boolean(confirmDialog)}
+        title={confirmDialog?.title || ''}
+        message={confirmDialog?.message || ''}
+        confirmLabel={confirmDialog?.confirmLabel || 'Confirm'}
+        variant={confirmDialog?.variant || 'danger'}
+        onConfirm={() => {
+          if (confirmDialog) void confirmDialog.onConfirm();
+        }}
+        onCancel={() => setConfirmDialog(null)}
+      />
     </div>
   );
 };

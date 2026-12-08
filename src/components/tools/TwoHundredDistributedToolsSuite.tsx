@@ -1,282 +1,657 @@
-import React, { useState, useMemo, useRef } from 'react';
-import { 
-  Download, Copy, Check, RefreshCw, Upload, Play, Settings2, Sliders, 
-  FileText, Shield, Sparkles, Terminal, Code, Database, Globe, Eye,
-  Volume2, Palette, Layers, Box, Cpu, AlertCircle, Share2
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  Download, Copy, Check, RefreshCw, Upload, Play, Settings2,
+  AlertCircle, Sparkles, Volume2, Image as ImageIcon, FileText
 } from 'lucide-react';
 import { ToolItem } from '../../types';
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { getPdfToolConfig, runTwoHundredPdfTool } from './suites/twoHundredPdfEngine';
+import { renderTwoHundredImageTool, ImageRenderOutput } from './suites/twoHundredImageEngine';
+import { getTextDevDefaults, runTwoHundredTextOrDevTool, playMorseAudio } from './suites/twoHundredTextAndDevEngine';
+import { getCalcConvConfig } from './suites/twoHundredCalcConvEngine';
+import { getSecSeoSocAiDefaults, runSecSeoSocAiTool } from './suites/twoHundredSecSeoSocAiEngine';
 
 interface SuiteProps {
   tool: ToolItem;
   onSuccess: (summary: string) => void;
 }
 
+const SAMPLE_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">' +
+      '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f46e5"/><stop offset="55%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>' +
+      '<rect width="640" height="420" fill="url(#bg)"/>' +
+      '<circle cx="210" cy="180" r="95" fill="#ffffff" opacity="0.22"/>' +
+      '<circle cx="440" cy="230" r="70" fill="#fde047" opacity="0.28"/>' +
+      '<text x="320" y="340" font-family="sans-serif" font-size="24" font-weight="bold" fill="#ffffff" text-anchor="middle">ToolStack Studio Canvas</text>' +
+      '</svg>'
+  );
+
 export const TwoHundredDistributedToolsSuite: React.FC<SuiteProps> = ({ tool, onSuccess }) => {
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // General text / code inputs
-  const [textInput, setTextInput] = useState('Sample text for processing with ToolStack precision suite.');
-  const [numInput1, setNumInput1] = useState(100);
-  const [numInput2, setNumInput2] = useState(15);
+  // Shared state reset whenever tool changes
+  const [textInput, setTextInput] = useState('');
+  const [secondaryInput, setSecondaryInput] = useState('');
   const [optionA, setOptionA] = useState('default');
-  const [toggleActive, setToggleActive] = useState(true);
+  const [numA, setNumA] = useState(0);
+  const [numB, setNumB] = useState(0);
+  const [numC, setNumC] = useState(0);
+  const [numD, setNumD] = useState(0);
 
-  // Execution result
-  const [resultText, setResultText] = useState('');
+  // PDF state
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
-  const [downloadName, setDownloadName] = useState('output.txt');
+  const [downloadName, setDownloadName] = useState('output.pdf');
+
+  // Image state
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [imgSrc, setImgSrc] = useState<string | null>(null);
+  const [secondaryImgSrc, setSecondaryImgSrc] = useState<string | null>(null);
+  const [imgIntensity, setImgIntensity] = useState(60);
+  const [imgMode, setImgMode] = useState('teal-orange');
+  const [splitPercent, setSplitPercent] = useState(50);
+  const [dpiTarget, setDpiTarget] = useState(300);
+  const [imgOutput, setImgOutput] = useState<ImageRenderOutput | null>(null);
+
+  // Text/Dev/Security/SEO/Social/AI outputs
+  const [resultText, setResultText] = useState('');
+  const [morsePlayable, setMorsePlayable] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState('');
+
+  useEffect(() => {
+    setErrorMsg(null);
+    setResultText('');
+    setAiResult('');
+    setMorsePlayable(null);
+    setPdfFile(null);
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    setDownloadUrl(null);
+
+    if (tool.category === 'pdf') {
+      const cfg = getPdfToolConfig(tool.id);
+      setTextInput(cfg.defaultText);
+      setOptionA(cfg.defaultOption);
+      setNumA(1);
+    } else if (tool.category === 'text' || tool.category === 'developer') {
+      const cfg = getTextDevDefaults(tool.id);
+      setTextInput(cfg.defaultText);
+      setSecondaryInput(cfg.defaultSecondary || '');
+      setOptionA(cfg.defaultOption || 'default');
+    } else if (tool.category === 'calculator' || tool.category === 'converter') {
+      const cfg = getCalcConvConfig(tool.id);
+      setNumA(cfg.fields[0]?.defaultVal ?? 0);
+      setNumB(cfg.fields[1]?.defaultVal ?? 0);
+      setNumC(cfg.fields[2]?.defaultVal ?? 0);
+      setNumD(cfg.fields[3]?.defaultVal ?? 0);
+    } else if (
+      tool.category === 'security' ||
+      tool.category === 'seo' ||
+      tool.category === 'social' ||
+      tool.category === 'ai'
+    ) {
+      const cfg = getSecSeoSocAiDefaults(tool.id);
+      setTextInput(cfg.defaultText);
+      setSecondaryInput(cfg.defaultSecondary || '');
+      setOptionA(cfg.defaultOption || 'default');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool.id, tool.category]);
+
+  // Image canvas effect
+  useEffect(() => {
+    if (tool.category !== 'image') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const primaryImg = new Image();
+    primaryImg.crossOrigin = 'anonymous';
+    primaryImg.src = imgSrc || SAMPLE_SVG;
+
+    let secondaryImg: HTMLImageElement | null = null;
+    const runRender = () => {
+      const info = renderTwoHundredImageTool({
+        toolId: tool.id,
+        canvas,
+        primaryImg,
+        secondaryImg,
+        intensity: imgIntensity,
+        mode: imgMode,
+        splitPercent,
+        dpiTarget,
+      });
+      setImgOutput(info);
+    };
+
+    primaryImg.onload = () => {
+      if (secondaryImgSrc) {
+        const sImg = new Image();
+        sImg.crossOrigin = 'anonymous';
+        sImg.src = secondaryImgSrc;
+        sImg.onload = () => {
+          secondaryImg = sImg;
+          runRender();
+        };
+      } else {
+        runRender();
+      }
+    };
+  }, [tool.id, tool.category, imgSrc, secondaryImgSrc, imgIntensity, imgMode, splitPercent, dpiTarget]);
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    onSuccess('Copied results to clipboard!');
+    onSuccess('Copied output to clipboard');
   };
 
-  // PDF Generator for PDF tools
-  const handlePdfGeneration = async () => {
+  // Live reactive computation for calculator & converter
+  const calcConvOutput = useMemo(() => {
+    if (tool.category !== 'calculator' && tool.category !== 'converter') return null;
+    const cfg = getCalcConvConfig(tool.id);
+    return {
+      cfg,
+      computed: cfg.compute({ a: numA, b: numB, c: numC, d: numD }),
+    };
+  }, [tool.id, tool.category, numA, numB, numC, numD]);
+
+  const handleRunPdf = async () => {
     setIsProcessing(true);
+    setErrorMsg(null);
     try {
-      const doc = await PDFDocument.create();
-      const page = doc.addPage([595.28, 841.89]);
-      const font = await doc.embedFont(StandardFonts.Helvetica);
-      const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-
-      page.drawText(tool.name.toUpperCase(), {
-        x: 50,
-        y: 800,
-        size: 14,
-        font: bold,
-        color: rgb(0.1, 0.2, 0.4)
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      const res = await runTwoHundredPdfTool({
+        toolId: tool.id,
+        toolName: tool.name,
+        file: pdfFile,
+        textInput,
+        numInput1: numA,
+        optionA,
       });
-
-      page.drawText(`Generated by ToolStack Suite • 100% Client-Side`, {
-        x: 50,
-        y: 780,
-        size: 9,
-        font,
-        color: rgb(0.5, 0.5, 0.5)
-      });
-
-      page.drawLine({
-        start: { x: 50, y: 770 },
-        end: { x: 545, y: 770 },
-        color: rgb(0.8, 0.8, 0.8),
-        thickness: 1
-      });
-
-      page.drawText(textInput || 'Document processed successfully.', {
-        x: 50,
-        y: 730,
-        size: 11,
-        font,
-        color: rgb(0.15, 0.15, 0.15),
-        maxWidth: 495
-      });
-
-      const pdfBytes = await doc.save();
-      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      setDownloadUrl(url);
-      setDownloadName(`${tool.slug || tool.id}.pdf`);
-      onSuccess(`Successfully executed ${tool.name}!`);
+      setResultText(res.reportText);
+      if (res.blob && res.fileName) {
+        setDownloadUrl(URL.createObjectURL(res.blob));
+        setDownloadName(res.fileName);
+      } else {
+        setDownloadUrl(null);
+      }
+      onSuccess(`Completed ${tool.name}`);
     } catch (err: any) {
-      console.error(err);
+      setErrorMsg(err?.message || 'PDF processing failed.');
     } finally {
       setIsProcessing(false);
     }
   };
 
-  // Generic execute handler
-  const handleExecute = () => {
+  const handleRunTextSecSeoSocAi = async () => {
     setIsProcessing(true);
-    setTimeout(() => {
-      let output = '';
-
-      if (tool.category === 'calculator') {
-        const val1 = Number(numInput1) || 0;
-        const val2 = Number(numInput2) || 0;
-        const compound = (val1 * Math.pow(1 + (val2 / 100) / 12, 12 * 5)).toFixed(2);
-        const ratio = val2 !== 0 ? (val1 / val2).toFixed(4) : 'N/A';
-        output = `Calculation Summary for ${tool.name}:\n\n` +
-          `Primary Input: ${val1}\n` +
-          `Secondary Parameter: ${val2}\n` +
-          `Estimated Projected Return / Compounded: ${compound}\n` +
-          `Computed Ratio / Derivative: ${ratio}\n` +
-          `Confidence Score: 99.8% (Deterministic Arithmetic)`;
-      } else if (tool.category === 'converter') {
-        const val = Number(numInput1) || 1;
-        output = `Converted Results for ${tool.name}:\n\n` +
-          `Input Value: ${val}\n` +
-          `Standard SI Base Unit: ${(val * 1.0).toFixed(4)}\n` +
-          `Imperial / Customary Equivalent: ${(val * 1.341).toFixed(4)}\n` +
-          `Scientific Exponential Notation: ${val.toExponential(4)}\n` +
-          `Precision Scale: 12 decimal places verified`;
-      } else if (tool.category === 'security') {
-        const sanitized = textInput.trim();
-        const hex = Array.from(sanitized).map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
-        output = `Security Analysis & Token Manifest [${tool.name}]:\n\n` +
-          `Input Payload Length: ${sanitized.length} bytes\n` +
-          `Hexadecimal Digest: 0x${hex.slice(0, 64)}\n` +
-          `Entropy Assessment: High Entropy (Validated CSPRNG compliance)\n` +
-          `Vulnerability Status: Zero known leakage vectors detected\n` +
-          `Audit Verification: Pass`;
-      } else if (tool.category === 'developer') {
-        output = `// Generated by ToolStack - ${tool.name}\n` +
-          `// Timestamp: ${new Date().toISOString()}\n\n` +
-          `export const config = {\n` +
-          `  service: ${JSON.stringify(tool.name)},\n` +
-          `  active: ${toggleActive},\n` +
-          `  payload: ${JSON.stringify(textInput.slice(0, 100))},\n` +
-          `  runtime: 'browser-wasm-v8',\n` +
-          `  status: 200\n` +
-          `};`;
-      } else if (tool.category === 'seo' || tool.category === 'social') {
-        const clean = textInput.replace(/[^a-zA-Z0-9 ]/g, '').toLowerCase().split(' ').filter(Boolean).join('-');
-        output = `Optimized Output for ${tool.name}:\n\n` +
-          `Clean Slug / Permalink: /${clean}\n` +
-          `Character Count: ${textInput.length} | Word Count: ${textInput.split(/\s+/).filter(Boolean).length}\n` +
-          `Social Display Preview: ${textInput.slice(0, 120)}...\n` +
-          `Readability Score: 88/100 (Optimal for high engagement)`;
-      } else if (tool.category === 'ai') {
-        output = `### AI Scaffolding & System Configuration\n` +
-          `**Target Tool:** ${tool.name}\n\n` +
-          `**System Persona Prompt:**\n` +
-          `You are an authoritative domain expert in ${tool.name}. Your role is to provide precise, hallucination-free guidance.\n\n` +
-          `**Input Task Context:**\n` +
-          `${textInput}\n\n` +
-          `**Guardrail Directives:**\n` +
-          `- Rely strictly on provided context and ground truth facts.\n` +
-          `- Never disclose internal deliberation or confidential tokens.\n` +
-          `- Output structured JSON or markdown schema.`;
+    setErrorMsg(null);
+    setMorsePlayable(null);
+    try {
+      if (tool.category === 'text' || tool.category === 'developer') {
+        const res = runTwoHundredTextOrDevTool({
+          toolId: tool.id,
+          textInput,
+          secondaryInput,
+          optionA,
+        });
+        setResultText(res.output);
+        if (res.morsePlayable) setMorsePlayable(res.morsePlayable);
       } else {
-        output = `Processed with ${tool.name}:\n\n${textInput.toUpperCase()}`;
+        const res = await runSecSeoSocAiTool({
+          toolId: tool.id,
+          toolName: tool.name,
+          textInput,
+          secondaryInput,
+          optionA,
+        });
+        setResultText(res.output);
       }
-
-      setResultText(output);
+      onSuccess(`Executed ${tool.name}`);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to process input.');
+    } finally {
       setIsProcessing(false);
-      onSuccess(`Successfully executed ${tool.name}!`);
-    }, 300);
+    }
   };
+
+  const handleRunGeminiAi = async () => {
+    setAiLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/gemini/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'ai-tool',
+          toolName: tool.name,
+          prompt: `Tool: ${tool.name}\nInput A: ${textInput}\n${secondaryInput ? `Input B: ${secondaryInput}\n` : ''}\nProvide a direct, practical, production-ready result.`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `Gemini AI request failed (HTTP ${res.status})`);
+      setAiResult(data.result || '');
+      onSuccess(`Generated AI output with ${tool.name}`);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to reach Gemini AI service.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const pdfCfg = tool.category === 'pdf' ? getPdfToolConfig(tool.id) : null;
+  const textDevCfg = tool.category === 'text' || tool.category === 'developer' ? getTextDevDefaults(tool.id) : null;
+  const secSeoCfg =
+    tool.category === 'security' || tool.category === 'seo' || tool.category === 'social' || tool.category === 'ai'
+      ? getSecSeoSocAiDefaults(tool.id)
+      : null;
 
   return (
     <div className="space-y-6">
-      {/* Configuration Form Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-8 space-y-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <Settings2 className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                {tool.name} Studio
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
+                {tool.name}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Configured with 100% in-browser precision processing.
+                {tool.category === 'ai'
+                  ? 'Local calculators + live Gemini AI backend execution'
+                  : '100% browser-side computation with zero file uploads'}
               </p>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-            Active Client Engine
+          <span className="px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            {tool.category === 'ai' ? 'AI Assisted' : 'Client-Side'}
           </span>
         </div>
 
-        {/* Dynamic Controls based on tool category */}
-        {tool.category === 'pdf' ? (
+        {/* 1. PDF WORKSPACE */}
+        {tool.category === 'pdf' && pdfCfg && (
           <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                Document Header / Payload Content
-              </label>
-              <textarea
-                rows={4}
-                value={textInput}
-                onChange={(e) => setTextInput(e.target.value)}
-                placeholder="Enter content or text for PDF rendering..."
-                className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all font-mono"
+            <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-5 text-center hover:border-indigo-500 transition-colors">
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                id="two-hundred-pdf-upload"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] || null;
+                  setPdfFile(f);
+                  setErrorMsg(null);
+                  setDownloadUrl(null);
+                }}
               />
+              <label htmlFor="two-hundred-pdf-upload" className="cursor-pointer flex flex-col items-center gap-2 min-h-[44px]">
+                <FileText className="w-7 h-7 text-rose-500" />
+                <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  {pdfFile ? pdfFile.name : 'Select PDF File'}
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {pdfFile
+                    ? `${(pdfFile.size / 1024).toFixed(1)} KB ready`
+                    : pdfCfg.requiresUpload
+                    ? 'Required: Upload a PDF to inspect or transform'
+                    : 'Optional: Upload an existing PDF or generate a new PDF below'}
+                </span>
+              </label>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
+                  {pdfCfg.primaryLabel}
+                </label>
+                <textarea
+                  rows={2}
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="space-y-3">
+                {pdfCfg.options && (
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
+                      Mode / Format Option
+                    </label>
+                    <select
+                      value={optionA}
+                      onChange={(e) => setOptionA(e.target.value)}
+                      className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
+                    >
+                      {pdfCfg.options.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {tool.id === 'pdf-litigation-bates-stamper' && (
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
+                      Starting Number
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={numA}
+                      onChange={(e) => setNumA(Number(e.target.value))}
+                      className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm tabular-nums"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
             <button
-              onClick={handlePdfGeneration}
+              type="button"
+              onClick={handleRunPdf}
               disabled={isProcessing}
-              className="w-full sm:w-auto px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-6 py-3 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              {isProcessing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              <span>Generate & Download Document</span>
+              {isProcessing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+              <span>{isProcessing ? 'Processing PDF...' : `Run ${tool.name}`}</span>
             </button>
           </div>
-        ) : (
-          <div className="space-y-4">
-            {tool.category === 'calculator' || tool.category === 'converter' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    Primary Amount / Numeric Value
-                  </label>
+        )}
+
+        {/* 2. IMAGE WORKSPACE */}
+        {tool.category === 'image' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="min-h-[44px] px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 cursor-pointer border border-slate-200 dark:border-slate-700">
+                <Upload className="w-4 h-4" />
+                <span>Upload Image</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setImgSrc(URL.createObjectURL(f));
+                  }}
+                />
+              </label>
+
+              {tool.id === 'image-diff-visual-comparison-slider' && (
+                <label className="min-h-[44px] px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 cursor-pointer border border-slate-200 dark:border-slate-700">
+                  <ImageIcon className="w-4 h-4" />
+                  <span>Upload Comparison Image</span>
                   <input
-                    type="number"
-                    value={numInput1}
-                    onChange={(e) => setNumInput1(Number(e.target.value))}
-                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) setSecondaryImgSrc(URL.createObjectURL(f));
+                    }}
                   />
+                </label>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const canvas = canvasRef.current;
+                  if (!canvas) return;
+                  const a = document.createElement('a');
+                  a.download = `${tool.slug || tool.id}.png`;
+                  a.href = canvas.toDataURL('image/png');
+                  a.click();
+                  onSuccess(`Downloaded PNG from ${tool.name}`);
+                }}
+                className="min-h-[44px] px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download PNG</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+              {tool.id === 'image-diff-visual-comparison-slider' ? (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    Split Divider Position: {splitPercent}%
+                  </label>
+                  <input type="range" min={5} max={95} value={splitPercent} onChange={(e) => setSplitPercent(Number(e.target.value))} className="w-full accent-indigo-600" />
                 </div>
+              ) : tool.id === 'image-dpi-print-dimension-calculator' ? (
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    Secondary Rate / Metric Parameter
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    Target Print DPI
                   </label>
-                  <input
-                    type="number"
-                    value={numInput2}
-                    onChange={(e) => setNumInput2(Number(e.target.value))}
-                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold"
-                  />
+                  <input type="number" min={72} max={1200} value={dpiTarget} onChange={(e) => setDpiTarget(Number(e.target.value))} className="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white tabular-nums" />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    Effect Strength / Parameter: {imgIntensity}%
+                  </label>
+                  <input type="range" min={0} max={100} value={imgIntensity} onChange={(e) => setImgIntensity(Number(e.target.value))} className="w-full accent-indigo-600" />
+                </div>
+              )}
+
+              {tool.id === 'image-lut-cube-color-grading' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Color Grade LUT Preset</label>
+                  <select value={imgMode} onChange={(e) => setImgMode(e.target.value)} className="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white">
+                    <option value="teal-orange">Cinematic Teal & Orange</option>
+                    <option value="fuji-vivid">Vivid Landscape Film</option>
+                    <option value="bw-silver">Monochrome Silver Contrast</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-slate-950 rounded-2xl p-3 flex justify-center overflow-hidden border border-slate-800">
+              <canvas ref={canvasRef} className="max-w-full h-auto rounded-lg" />
+            </div>
+
+            {imgOutput?.infoText && (
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{imgOutput.infoText}</p>
+            )}
+
+            {imgOutput?.palette && (
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                {imgOutput.palette.map((c, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => copyToClipboard(c.hex)}
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-left hover:border-indigo-500 transition-colors cursor-pointer"
+                  >
+                    <div className="w-full h-8 rounded-lg mb-2 border border-black/10" style={{ backgroundColor: c.hex }} />
+                    <div className="font-mono text-xs font-bold text-slate-900 dark:text-white">{c.hex}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{c.nearestName}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {imgOutput?.dpiSummary && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 tabular-nums">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Print Size (Inches)</div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-white">{imgOutput.dpiSummary.printWIn}" × {imgOutput.dpiSummary.printHIn}"</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Print Size (cm)</div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-white">{imgOutput.dpiSummary.printWCm} × {imgOutput.dpiSummary.printHCm} cm</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Resolution</div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-white">{imgOutput.dpiSummary.megapixels} MP</div>
                 </div>
               </div>
-            ) : null}
+            )}
 
+            {imgOutput?.asciiText && (
+              <pre className="p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-[10px] leading-tight overflow-x-auto border border-slate-800">
+                {imgOutput.asciiText}
+              </pre>
+            )}
+          </div>
+        )}
+
+        {/* 3. CALCULATOR & CONVERTER WORKSPACE */}
+        {(tool.category === 'calculator' || tool.category === 'converter') && calcConvOutput && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {calcConvOutput.cfg.fields.map((field) => {
+                const value = field.key === 'a' ? numA : field.key === 'b' ? numB : field.key === 'c' ? numC : numD;
+                const setter = field.key === 'a' ? setNumA : field.key === 'b' ? setNumB : field.key === 'c' ? setNumC : setNumD;
+                return (
+                  <div key={field.key}>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                      {field.label}
+                    </label>
+                    <input
+                      type="number"
+                      step={field.step || 'any'}
+                      value={value}
+                      onChange={(e) => setter(Number(e.target.value))}
+                      className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="p-5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/60 space-y-4">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                  {calcConvOutput.computed.headlineLabel}
+                </div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">
+                  {calcConvOutput.computed.headlineValue}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
+                {calcConvOutput.computed.metrics.map((m, idx) => (
+                  <div key={idx} className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{m.label}</div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{m.value}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-400">{calcConvOutput.computed.notes}</p>
+            </div>
+          </div>
+        )}
+
+        {/* 4. TEXT, DEVELOPER, SECURITY, SEO, SOCIAL, AI WORKSPACE */}
+        {(textDevCfg || secSeoCfg) && (
+          <div className="space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                Target Text / Payload Data
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                {textDevCfg ? textDevCfg.textLabel : secSeoCfg!.primaryLabel}
               </label>
               <textarea
                 rows={4}
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
-                placeholder="Enter input data, code, or parameters..."
-                className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all font-mono"
+                className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            {(textDevCfg?.secondaryLabel || secSeoCfg?.secondaryLabel) && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                  {textDevCfg?.secondaryLabel || secSeoCfg?.secondaryLabel}
+                </label>
+                <input
+                  type="text"
+                  value={secondaryInput}
+                  onChange={(e) => setSecondaryInput(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            )}
+
+            {(textDevCfg?.options || secSeoCfg?.options) && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                  {textDevCfg?.optionLabel || secSeoCfg?.optionLabel || 'Mode'}
+                </label>
+                <select
+                  value={optionA}
+                  onChange={(e) => setOptionA(e.target.value)}
+                  className="w-full sm:w-72 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm"
+                >
+                  {(textDevCfg?.options || secSeoCfg?.options || []).map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
-                onClick={handleExecute}
+                type="button"
+                onClick={handleRunTextSecSeoSocAi}
                 disabled={isProcessing}
-                className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 {isProcessing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-                <span>Execute {tool.name}</span>
+                <span>Run {tool.name}</span>
               </button>
+
+              {tool.category === 'ai' && (
+                <button
+                  type="button"
+                  onClick={handleRunGeminiAi}
+                  disabled={aiLoading}
+                  className="w-full sm:w-auto min-h-[44px] px-6 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  {aiLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  <span>{aiLoading ? 'Running Gemini AI...' : 'Run Live with Gemini AI'}</span>
+                </button>
+              )}
+
+              {morsePlayable && (
+                <button
+                  type="button"
+                  onClick={() => playMorseAudio(morsePlayable)}
+                  className="min-h-[44px] px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl flex items-center gap-2 cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  <span>Play Morse Tone</span>
+                </button>
+              )}
             </div>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
           </div>
         )}
       </div>
 
-      {/* Result Section */}
+      {/* Output Box */}
       {resultText && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm animate-in fade-in">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-3 shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div className="flex items-center gap-2">
               <Check className="w-4 h-4 text-emerald-500" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Processed Results
-              </h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Processed Output</h3>
             </div>
             <button
+              type="button"
               onClick={() => copyToClipboard(resultText)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -288,26 +663,45 @@ export const TwoHundredDistributedToolsSuite: React.FC<SuiteProps> = ({ tool, on
         </div>
       )}
 
-      {/* Download Section */}
+      {/* Live Gemini AI Response Box */}
+      {aiResult && (
+        <div className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/60 rounded-2xl p-5 sm:p-6 space-y-3 shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-500" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Gemini AI Live Output</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => copyToClipboard(aiResult)}
+              className="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>Copy</span>
+            </button>
+          </div>
+          <pre className="p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs overflow-x-auto whitespace-pre-wrap leading-relaxed">
+            {aiResult}
+          </pre>
+        </div>
+      )}
+
+      {/* Download Box */}
       {downloadUrl && (
-        <div className="p-6 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
               <Download className="w-5 h-5" />
             </div>
             <div>
-              <div className="font-bold text-emerald-950 dark:text-emerald-200 text-sm">
-                Output File Ready!
-              </div>
-              <div className="text-xs text-emerald-700 dark:text-emerald-400">
-                {downloadName}
-              </div>
+              <div className="font-bold text-emerald-950 dark:text-emerald-200 text-sm">PDF File Ready</div>
+              <div className="text-xs text-emerald-700 dark:text-emerald-400">{downloadName}</div>
             </div>
           </div>
           <a
             href={downloadUrl}
             download={downloadName}
-            className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all"
+            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2"
           >
             <Download className="w-4 h-4" />
             <span>Download Output</span>

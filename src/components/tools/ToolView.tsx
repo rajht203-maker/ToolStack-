@@ -48,18 +48,33 @@ import {
 import { getTopToolContent } from '../../data/top40ToolContent';
 
 function getToolKeyBenefits(tool: ToolItem) {
+  const isAiTool = tool.category === 'ai';
+  const isNetworkTool = ['dns-lookup', 'ssl-checker', 'http-headers'].includes(tool.id);
+
   const common = [
-    {
-      title: '100% Client-Side Privacy',
-      desc: 'All processing takes place in your local browser memory. No files, inputs, or sensitive data are ever uploaded to remote servers.'
-    },
+    isAiTool
+      ? {
+          title: 'Server-Assisted AI Execution',
+          desc: 'Prompts entered in this tool are forwarded via our backend route to the Gemini API solely to generate your response and are not archived in a file store.'
+        }
+      : isNetworkTool
+      ? {
+          title: 'Live Network Metadata Inspection',
+          desc: 'Queries public DNS, TLS certificate, or HTTP response headers on demand for the hostname or URL you provide.'
+        }
+      : {
+          title: 'Browser-Local Privacy',
+          desc: 'Core processing executes in your local browser memory. Uploaded PDFs, images, and text inputs are not stored on external servers.'
+        },
     {
       title: 'Zero Subscriptions & Watermarks',
-      desc: 'Completely free for personal and commercial projects with no trial limits, recurring fees, or branded watermarks.'
+      desc: 'Free for personal and commercial projects with no trial limits, recurring fees, or forced watermarks.'
     },
     {
-      title: 'Instant Hardware Acceleration',
-      desc: 'Powered by native WebAssembly, Web Workers, and HTML5 Canvas for near-instant rendering without network latency.'
+      title: isAiTool ? 'Structured Generation Output' : 'Instant Hardware Execution',
+      desc: isAiTool
+        ? 'Generates structured, copy-ready drafts directly inside the workspace with clear error reporting if requests fail.'
+        : 'Powered by native WebAssembly, Web Workers, and HTML5 Canvas for responsive local execution without upload queues.'
     }
   ];
 
@@ -68,7 +83,7 @@ function getToolKeyBenefits(tool: ToolItem) {
       ...common.slice(0, 2),
       {
         title: 'Preserves Original Document Fidelity',
-        desc: 'Maintains vector fonts, sharp images, formatting, and layout geometry without raster degradation.'
+        desc: 'Maintains vector fonts, page dimensions, and structure wherever possible inside browser memory.'
       }
     ];
   } else if (tool.category === 'image') {
@@ -76,7 +91,7 @@ function getToolKeyBenefits(tool: ToolItem) {
       ...common.slice(0, 2),
       {
         title: 'Lossless & Near-Lossless Optimization',
-        desc: 'Advanced compression algorithms preserve visual clarity while dramatically reducing file sizes for fast web delivery.'
+        desc: 'Canvas pipelines adjust compression and dimensions while preserving visual clarity for web or print delivery.'
       }
     ];
   } else if (tool.category === 'calculator' || tool.category === 'converter') {
@@ -84,7 +99,7 @@ function getToolKeyBenefits(tool: ToolItem) {
       ...common.slice(0, 2),
       {
         title: 'High-Precision Math Verification',
-        desc: 'Uses verified mathematical algorithms and IEEE-754 standards for reliable financial, scientific, and engineering outputs.'
+        desc: 'Uses standard mathematical formulas and IEEE-754 arithmetic for financial, scientific, and unit outputs.'
       }
     ];
   }
@@ -353,9 +368,9 @@ export const ToolView: React.FC<ToolViewProps> = ({
 
       {/* Toast Notification */}
       {successToast && (
-        <div className="fixed bottom-5 right-5 z-50 p-4 bg-emerald-600 text-white rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-in slide-in-from-bottom-2">
+        <div className="fixed bottom-20 md:bottom-6 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-50 max-w-md p-3.5 bg-emerald-600 text-white rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-in slide-in-from-bottom-2">
           <Check className="w-4 h-4 shrink-0" />
-          <span>{successToast}</span>
+          <span className="truncate">{successToast}</span>
         </div>
       )}
 
@@ -452,12 +467,17 @@ export const ToolView: React.FC<ToolViewProps> = ({
                     {tool.badge}
                   </span>
                 )}
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> 100% Client-Side
-                </span>
-                {(tool.category === 'pdf' || tool.category === 'image' || tool.largeFileSupport) && (
+                {tool.category === 'ai' ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> Server-Assisted AI
+                  </span>
+                ) : ['dns-lookup', 'ssl-checker', 'http-headers'].includes(tool.id) ? (
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 flex items-center gap-1">
-                    <Zap className="w-3 h-3 text-sky-500" /> Large File Engine (250MB+)
+                    <Zap className="w-3 h-3" /> Live Network Inspection
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3" /> Client-Side Execution
                   </span>
                 )}
               </div>
@@ -500,11 +520,12 @@ export const ToolView: React.FC<ToolViewProps> = ({
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             <button
               onClick={() => toggleFavorite(tool.id, tool.name)}
-              className={`px-4 py-2 rounded-full border transition-colors flex items-center gap-1.5 text-xs font-bold ${
+              className={`min-w-[44px] min-h-[44px] sm:min-h-[38px] px-3.5 sm:px-4 py-2 rounded-full border transition-colors flex items-center justify-center gap-1.5 text-xs font-bold ${
                 favorited
                   ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 border-rose-200 dark:border-rose-900'
                   : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
               }`}
+              aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
             >
               <Heart className={`w-4 h-4 ${favorited ? 'fill-current text-rose-500' : ''}`} />
               <span className="hidden sm:inline">{favorited ? 'Favorited' : 'Favorite'}</span>
@@ -514,7 +535,7 @@ export const ToolView: React.FC<ToolViewProps> = ({
             <button
               type="button"
               onClick={openThemeModal}
-              className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5 text-xs font-bold"
+              className="min-w-[44px] min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5 text-xs font-bold"
               title={`Custom Theme: ${activeColors.name}`}
               aria-label="Customize tools theme"
             >
@@ -526,7 +547,7 @@ export const ToolView: React.FC<ToolViewProps> = ({
             <button
               type="button"
               onClick={handleShareClick}
-              className={`px-4 py-2 rounded-full border transition-all flex items-center gap-1.5 text-xs font-bold cursor-pointer ${
+              className={`min-w-[44px] min-h-[44px] sm:min-h-[38px] px-3.5 sm:px-4 py-2 rounded-full border transition-all flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer ${
                 shareMenuOpen || copiedLink
                   ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800 shadow-sm'
                   : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
@@ -877,7 +898,11 @@ export const ToolView: React.FC<ToolViewProps> = ({
               Processing Architecture
             </div>
             <p className="text-slate-500 dark:text-slate-400 leading-relaxed text-[11px]">
-              100% In-Browser Execution. Uses native WebAssembly, Web Workers &amp; Canvas. Zero data leaves your machine.
+              {tool.category === 'ai'
+                ? 'Server-assisted generation via /api/gemini/generate when you submit a prompt. Inputs are not permanently archived by ToolStack.'
+                : ['dns-lookup', 'ssl-checker', 'http-headers'].includes(tool.id)
+                ? 'Live network inspection of public DNS/TLS/HTTP metadata for the domain or URL you specify.'
+                : 'Client-side in-browser execution using WebAssembly, Web Crypto & HTML5 Canvas. Uploaded files stay in browser memory.'}
             </p>
           </div>
 
@@ -888,12 +913,12 @@ export const ToolView: React.FC<ToolViewProps> = ({
             </div>
             <p className="text-slate-500 dark:text-slate-400 leading-relaxed text-[11px]">
               {tool.category === 'pdf' 
-                ? 'Standard PDF 1.3 - 2.0, PDF/A, large documents up to 250MB+.' 
+                ? 'Standard PDF 1.3 – 2.0 documents, bounded by available browser memory.' 
                 : tool.category === 'image' 
-                ? 'PNG, JPG/JPEG, WebP, SVG, GIF, high-DPI rasterization.' 
+                ? 'PNG, JPG/JPEG, WebP, SVG, and canvas rasterization.' 
                 : tool.category === 'calculator' || tool.category === 'converter'
                 ? 'IEEE 754 precision math, international standard units.'
-                : 'UTF-8, JSON, CSPRNG cryptography & standard web formats.'}
+                : 'UTF-8, JSON, Web Crypto / standard web formats.'}
             </p>
           </div>
 

@@ -2,6 +2,8 @@ import React from 'react';
 import { CATEGORIES, PLATFORM_STATS } from '../../data/toolsData';
 import { Wrench, Shield, Lock, Zap, Heart } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTools } from '../../context/ToolsContext';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface FooterProps {
   onSelectCategory: (catId: string | null) => void;
@@ -27,6 +29,12 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenBlog
 }) => {
   const { isAdmin } = useAuth();
+  const { tools, disabledTools } = useTools();
+  const activeCount = React.useMemo(
+    () => tools.filter(t => !disabledTools.includes(t.id)).length,
+    [tools, disabledTools]
+  );
+
   return (
     <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 transition-colors pt-12 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -34,20 +42,18 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Brand Col */}
           <div className="space-y-4 md:col-span-1">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xl">
-                T
-              </div>
+              <BrandLogo className="w-9 h-9 rounded-xl shadow-sm border border-indigo-400/20" />
               <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
                 Tool<span className="text-indigo-600 dark:text-indigo-400">Stack</span>
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-              50+ professional-grade online tools for developers, designers, and admins. All processed client-side for maximum speed and privacy.
+              <span className="tabular-nums font-semibold text-slate-700 dark:text-slate-300">{activeCount}</span> online utilities for developers, creators, and teams. Core PDF, image, text, and calculator tools run locally in your browser; AI and live network diagnostics use encrypted server lookups.
             </p>
 
-            <div className="flex items-center gap-2 pt-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              <Shield className="w-3.5 h-3.5 text-emerald-500" />
-              <span>100% Client-Side Encryption</span>
+            <div className="flex items-center gap-2 pt-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <Shield className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              <span>Browser-First Processing</span>
             </div>
           </div>
 
@@ -288,9 +294,9 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-semibold text-slate-400 uppercase tracking-widest">
+        <div className="pt-8 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
           <div>
-            © {new Date().getFullYear()} TOOLSTACK INTERACTIVE. 100% PRIVATE CLIENT-SIDE UTILITIES.
+            © {new Date().getFullYear()} TOOLSTACK. BROWSER-FIRST WEB UTILITIES.
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:gap-5">
             <a
@@ -369,16 +375,11 @@ export const Footer: React.FC<FooterProps> = ({
                 <kbd className="px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-[9px] font-mono text-slate-400 border border-slate-200 dark:border-slate-700">?</kbd>
               </button>
             )}
-            <span className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Vercel Edge Ready</span>
             {isAdmin && (
               <button onClick={onOpenAdmin} className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
                 Admin Access
               </button>
             )}
-            <span className="text-emerald-500 font-bold flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              System Operational
-            </span>
           </div>
         </div>
       </div>

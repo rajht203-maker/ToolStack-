@@ -653,19 +653,20 @@ function AppContent() {
         {/* Dynamic SEO & Structured Data Head (for Home, Category & Admin views) */}
         {!activeTool && !notFoundSlug && <SEOHead config={activeSEOConfig} />}
 
-        {/* Top Announcement Banner */}
+        {/* Top Announcement Banner (hidden on mobile to preserve above-the-fold viewport) */}
         {showBanner && (
-          <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 text-white text-xs py-2 px-4 flex items-center justify-between shadow-xs">
+          <div className="hidden sm:flex bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 text-white text-xs py-2 px-4 items-center justify-between shadow-xs">
             <div className="flex-1 flex items-center justify-center gap-2 font-medium">
               <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               <span>
-                <strong>ToolStack 4.0:</strong> All 1,200 utilities operate 100% inside your browser with zero data tracking.
+                <strong>ToolStack:</strong> Browser-first utilities for PDFs, images, code formatting, calculators, and network checks.
               </span>
             </div>
             <button
               onClick={() => setShowBanner(false)}
               className="p-1 text-white/80 hover:text-white rounded-md transition-colors"
               title="Dismiss announcement"
+              aria-label="Dismiss announcement"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -717,7 +718,7 @@ function AppContent() {
             onCloseMobile={() => setMobileSidebarOpen(false)}
           />
 
-          <div className="flex-1 min-w-0 flex flex-col pb-16 md:pb-0">
+          <div className="flex-1 min-w-0 flex flex-col pb-20 md:pb-0">
             {/* Main Content Area */}
             <main className="flex-1 overflow-x-hidden">
               {notFoundSlug ? (

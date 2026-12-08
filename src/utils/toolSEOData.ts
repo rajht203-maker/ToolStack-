@@ -40,18 +40,20 @@ export function generateToolTitle(name: string): string {
  */
 export function generateToolDescription(tool: ToolItem): string {
   const baseDesc = tool.description.trim().replace(/\.$/, '');
-  // Craft a high-CTR, actionable description under 155 characters
-  let desc = `Free online ${tool.name}. ${baseDesc}. 100% private, client-side in your browser with instant results.`;
+  const suffix = tool.category === 'ai'
+    ? 'Fast AI-assisted workspace in your browser.'
+    : 'Fast browser-based utility with instant results.';
+  let desc = `Free online ${tool.name}. ${baseDesc}. ${suffix}`;
   if (desc.length <= 155) {
     return desc;
   }
 
-  desc = `${tool.name}: ${baseDesc}. Fast, free, private online utility with no installation needed.`;
+  desc = `${tool.name}: ${baseDesc}. Fast, free online utility with no installation needed.`;
   if (desc.length <= 155) {
     return desc;
   }
 
-  desc = `${tool.name} – ${baseDesc}. Free, private in-browser utility.`;
+  desc = `${tool.name} – ${baseDesc}. Free browser-based utility.`;
   if (desc.length <= 155) {
     return desc;
   }
@@ -63,13 +65,16 @@ export function generateToolDescription(tool: ToolItem): string {
  * Generate a 2-3 sentence plain-text explanation of what the tool does
  */
 export function generateToolExplanation(tool: ToolItem): string {
-  const categoryInfo = CATEGORIES.find(c => c.id === tool.category);
-  const catName = categoryInfo ? categoryInfo.name : 'utilities';
   const cleanDesc = tool.description.trim().replace(/\.$/, '');
+  const isNetworkTool = tool.id === 'dns-lookup' || tool.id === 'ssl-checker' || tool.id === 'http-headers';
 
-  const sentence1 = `${tool.name} is a free, high-performance web utility built to ${cleanDesc.toLowerCase()}.`;
-  const sentence2 = `All processing runs 100% locally in your browser using modern client-side execution, ensuring your files and data remain strictly confidential.`;
-  const sentence3 = `There are no file size limits, subscription costs, or software installations required to use this tool on desktop or mobile.`;
+  const sentence1 = `${tool.name} is a free web utility built to ${cleanDesc.toLowerCase()}.`;
+  const sentence2 = tool.category === 'ai'
+    ? `Requests are transmitted over HTTPS to generate structured responses and returned directly to your browser session.`
+    : isNetworkTool
+      ? `This tool performs live network queries for the target domain or URL you enter and displays real-time diagnostic details.`
+      : `Core processing executes directly inside your browser using client-side JavaScript, HTML5 Canvas, or Web Crypto APIs.`;
+  const sentence3 = `There is no software installation or paid subscription required to use this tool on desktop or mobile.`;
 
   return `${sentence1} ${sentence2} ${sentence3}`;
 }
@@ -87,8 +92,8 @@ export function generateToolHowToUse(tool: ToolItem): string[] {
     return [
       `Select or drag and drop your PDF documents into the ${tool.name} workspace.`,
       `Adjust your desired document settings, page arrangements, or compression preferences.`,
-      `Click the process button to execute the task instantly using your browser's local engine.`,
-      `Download your updated, high-fidelity PDF file immediately with zero server latency.`
+      `Click the process button to execute the task directly in your browser's local PDF engine.`,
+      `Download your updated PDF file immediately once processing finishes.`
     ];
   } else if (cat === 'image') {
     return [

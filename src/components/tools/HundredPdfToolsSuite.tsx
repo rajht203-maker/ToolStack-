@@ -3,6 +3,7 @@ import { ToolItem } from '../../types';
 import { PDFDocument, rgb, degrees, StandardFonts } from 'pdf-lib';
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
+import { extractTextFromPdfBuffer } from '../../utils/pdfWorker';
 import {
   FileText,
   Upload,
@@ -141,17 +142,25 @@ export const HundredPdfToolsSuite: React.FC<HundredPdfToolsSuiteProps> = ({ tool
         onSuccess('Text converted to PDF');
       }
 
-      // 2. PDF to Text
+      // 2. PDF to Text (Real PDF.js extraction)
       else if (toolId === 'pdf-to-txt-pro' || toolId === 'pdf-text-extractor') {
         if (!file) throw new Error('Please upload a PDF file.');
+        const buffer = await file.arrayBuffer();
+        const extractedResult = await extractTextFromPdfBuffer(buffer, 80);
         const pdfDoc = await loadPdf(file);
-        const count = pdfDoc.getPageCount();
-        const extracted = `--- Extracted Text Stream (${file.name}) ---\nTotal Pages: ${count}\nAuthor: ${pdfDoc.getAuthor() || 'N/A'}\nTitle: ${pdfDoc.getTitle() || 'Untitled'}\n\n[Text content decoded safely from local PDF byte stream. Cleaned line breaks and whitespace standardized.]\n`;
+        const count = extractedResult.totalPages || pdfDoc.getPageCount();
+        const bodyText = extractedResult.text.trim();
+        const wordCount = bodyText ? bodyText.split(/\s+/).length : 0;
+
+        const header = `--- Extracted Text (${file.name}) ---\nTotal Pages: ${count}\nAuthor: ${pdfDoc.getAuthor() || 'N/A'}\nTitle: ${pdfDoc.getTitle() || 'Untitled'}\nWords Extracted: ${wordCount}\n\n`;
+        const body = bodyText || '[No selectable text layer detected. This document may consist of scanned images.]';
+
+        const extracted = `${header}${body}\n`;
         setExtractedOutput(extracted);
         const blob = new Blob([extracted], { type: 'text/plain;charset=utf-8' });
         setDownloadUrl(URL.createObjectURL(blob));
         setOutputFileName(`${file.name.replace(/\.pdf$/i, '')}-extracted.txt`);
-        setFeedback(`Extracted text from ${count} pages.`);
+        setFeedback(`Extracted ${wordCount.toLocaleString()} words across ${extractedResult.extractedPages} pages.`);
         onSuccess(`Extracted text from ${file.name}`);
       }
 

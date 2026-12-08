@@ -27,8 +27,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
 
   const origin = getSiteOrigin();
   const seoConfig = {
-    seoTitle: 'About Us – Privacy-First Online Tools | ToolStack',
-    seoDescription: 'Discover ToolStack: our mission, 100% client-side privacy architecture, team philosophy, and commitment to fast, watermark-free web utilities.',
+    seoTitle: 'About Us – Browser-First Online Tools | ToolStack',
+    seoDescription: 'Discover ToolStack: browser-first utilities for PDFs, images, code formatting, calculators, and network checks without forced watermarks.',
     canonicalUrl: `${origin}/about`,
     indexable: true,
     keywords: ['about ToolStack', 'client-side online tools', 'privacy-first web utilities', 'free online tools without sign up'],
@@ -38,7 +38,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
         '@context': 'https://schema.org',
         '@type': 'AboutPage',
         name: 'About ToolStack',
-        description: 'ToolStack provides 1,200+ fast, client-side online tools and calculators that protect user data privacy.',
+        description: 'ToolStack provides fast, browser-first online tools and calculators alongside optional AI and network utilities.',
         url: `${origin}/about`
       }
     ]
@@ -88,7 +88,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
           </h1>
           
           <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl font-normal">
-            ToolStack was engineered with a radical premise: you should never have to surrender your personal documents, business spreadsheets, or private photos to anonymous cloud servers just to perform basic everyday file tasks.
+            ToolStack was built around a straightforward principle: routine PDF edits, image adjustments, code formatting, and financial calculations should run right inside your browser without forcing file uploads or paywalls.
           </p>
         </header>
 
@@ -98,9 +98,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
             <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">100% Client-Side</h3>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Browser-First Design</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Every PDF merger, image compressor, code validator, and financial calculator executes directly in your browser memory via WebAssembly and HTML5 Canvas. Your files are never uploaded or stored remotely.
+              PDF tools, image editors, code formatters, and calculators execute directly in your browser memory via PDF.js, PDF-lib, Web Crypto, and HTML5 Canvas. AI helpers and live SSL/DNS/HTTP header diagnostics clearly disclose server-assisted lookups.
             </p>
           </div>
 
@@ -108,9 +108,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
             <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
               <Cpu className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Zero Latency Speed</h3>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Low-Latency Execution</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Without server round-trips or slow network queues, your tools process files instantly at native hardware speeds, even when offline or experiencing poor connectivity.
+              Local utilities run directly on your device hardware without upload queues or file conversion wait times.
             </p>
           </div>
 
@@ -118,9 +118,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
             <div className="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center">
               <Heart className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Free & Watermark-Free</h3>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Free &amp; Watermark-Free</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              No sneaky trial periods, no page caps, and no forced promotional stamps across your documents. Clean, professional results every time.
+              No trial traps or promotional stamps added across your exported PDFs and images. Clean outputs ready for work or study.
             </p>
           </div>
         </div>
@@ -130,13 +130,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">Why We Built ToolStack</h2>
           <div className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             <p>
-              Like millions of professionals, developers, and students, our team grew exhausted by the state of online file tools. The typical conversion or PDF site was plagued with intrusive pop-up ads, deceptive "Download" buttons that initiated third-party adware, artificial file size gates requiring costly monthly subscriptions, and alarming privacy policies that quietly reserved the right to analyze or retain uploaded paperwork.
+              Too many online utility websites bury simple tasks behind slow upload queues, confusing download buttons, file-count limits, and unnecessary account walls.
             </p>
             <p>
-              We asked a straightforward question: with modern browsers supporting WebAssembly, Web Workers, and hardware-accelerated Canvas, why should simple document tasks require uploading files across the internet at all?
+              Modern web browsers support WebAssembly, Web Workers, Web Cryptography, and hardware-accelerated Canvas—making it practical to handle document, image, developer, and math workflows right in the browser tab.
             </p>
             <p>
-              The result is <strong>ToolStack</strong>: a modern suite of over 1,200 utilities spanning document editing, image manipulation, programming formatting, math calculations, and unit conversions—all running 100% locally on your machine.
+              <strong>ToolStack</strong> brings together tools across document editing, image processing, developer formatting, math calculations, unit conversions, plus optional server-assisted AI and live network diagnostics—all organized into one clean workspace.
             </p>
           </div>
         </section>

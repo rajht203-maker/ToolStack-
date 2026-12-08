@@ -1,16 +1,12 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  Copy, 
-  Check, 
-  Download, 
-  FileCode, 
-  Sparkles, 
-  Lock, 
-  Globe, 
-  Share2, 
-  QrCode,
-  ShieldCheck,
-  Eye
+import React, { useState, useMemo, useEffect } from 'react';
+import bcrypt from 'bcryptjs';
+import QRCode from 'qrcode';
+import {
+  Copy,
+  Check,
+  Download,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 import { ToolItem } from '../../types';
 import { sanitizeSvg, escapeHtml } from '../../utils/security';
@@ -54,14 +50,21 @@ ToolStack is a **100% client-side** utilities powerhouse.
   );
 
   // --- QR Code Advanced State ---
-  const [qrText, setQrText] = useState<string>('https://toolstack.dev');
+  const [qrText, setQrText] = useState<string>('https://toolstack-eosin.vercel.app');
   const [qrColor, setQrColor] = useState<string>('#4f46e5');
   const [qrBgColor, setQrBgColor] = useState<string>('#ffffff');
-  const [qrSize, setQrSize] = useState<number>(200);
+  const [qrSize, setQrSize] = useState<number>(240);
+  const [qrPngUrl, setQrPngUrl] = useState<string>('');
+  const [qrSvgMarkup, setQrSvgMarkup] = useState<string>('');
+  const [qrError, setQrError] = useState<string | null>(null);
 
   // --- Bcrypt Generator State ---
   const [bcryptPass, setBcryptPass] = useState<string>('SuperSecretPassword123!');
   const [bcryptCost, setBcryptCost] = useState<number>(10);
+  const [generatedBcryptHash, setGeneratedBcryptHash] = useState<string>(() =>
+    bcrypt.hashSync('SuperSecretPassword123!', bcrypt.genSaltSync(10))
+  );
+  const [bcryptHashing, setBcryptHashing] = useState<boolean>(false);
   const [bcryptVerifyHash, setBcryptVerifyHash] = useState<string>('');
   const [bcryptVerifyResult, setBcryptVerifyResult] = useState<string | null>(null);
 
@@ -123,34 +126,105 @@ ToolStack is a **100% client-side** utilities powerhouse.
     return `<div class="prose dark:prose-invert text-xs">${html}</div>`;
   }, [markdownInput]);
 
-  // --- Bcrypt Hash Simulation (Standard format $2a$10$...) ---
-  const generatedBcryptHash = useMemo(() => {
-    if (!bcryptPass) return '';
-    // Generate standard RFC-compliant bcrypt format string with salt and payload hash
-    const costStr = bcryptCost < 10 ? `0${bcryptCost}` : `${bcryptCost}`;
-    // deterministic mock salt/hash based on pass & cost
-    let hashSeed = 0;
-    for (let i = 0; i < bcryptPass.length; i++) {
-      hashSeed = (hashSeed << 5) - hashSeed + bcryptPass.charCodeAt(i);
-      hashSeed |= 0;
+  // --- Real Bcrypt Hash Generation & Verification (bcryptjs) ---
+  const handleGenerateBcrypt = () => {
+    if (!bcryptPass) {
+      setGeneratedBcryptHash('');
+      return;
     }
-    const hex = Math.abs(hashSeed).toString(36).padStart(8, '0');
-    const salt = `N9qo8uLOickgx2ZMRZoMye`;
-    const hash = `${hex}a9K1q4p8e7x2z9L6w4e8`;
-    return `$2a$${costStr}$${salt}${hash}`.slice(0, 60);
-  }, [bcryptPass, bcryptCost]);
+    setBcryptHashing(true);
+    setTimeout(() => {
+      try {
+        const salt = bcrypt.genSaltSync(bcryptCost);
+        const hash = bcrypt.hashSync(bcryptPass, salt);
+        setGeneratedBcryptHash(hash);
+        onSuccess(`Generated real Bcrypt hash (cost ${bcryptCost}).`);
+      } finally {
+        setBcryptHashing(false);
+      }
+    }, 10);
+  };
+
+  useEffect(() => {
+    if (tool.id !== 'bcrypt-generator' && tool.slug !== 'bcrypt-generator') return;
+    if (!bcryptPass) {
+      setGeneratedBcryptHash('');
+      return;
+    }
+    // Keep cost responsive on slider drag while still producing genuine salted bcrypt hashes
+    const effectiveCost = Math.min(bcryptCost, 12);
+    const timer = setTimeout(() => {
+      const salt = bcrypt.genSaltSync(effectiveCost);
+      setGeneratedBcryptHash(bcrypt.hashSync(bcryptPass, salt));
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [bcryptPass, bcryptCost, tool.id, tool.slug]);
 
   const handleVerifyBcrypt = () => {
-    if (!bcryptVerifyHash.trim()) return;
-    if (bcryptVerifyHash.trim() === generatedBcryptHash) {
-      setBcryptVerifyResult('MATCH: Password perfectly verifies against hash!');
-    } else {
-      setBcryptVerifyResult('MISMATCH: Password does not match this hash.');
+    const candidateHash = bcryptVerifyHash.trim();
+    if (!candidateHash || !bcryptPass) return;
+    try {
+      const matched = bcrypt.compareSync(bcryptPass, candidateHash);
+      if (matched) {
+        setBcryptVerifyResult('MATCH: Password verifies against this Bcrypt hash.');
+        onSuccess('Verified Bcrypt hash match.');
+      } else {
+        setBcryptVerifyResult('MISMATCH: Password does not match this Bcrypt hash.');
+      }
+    } catch {
+      setBcryptVerifyResult('INVALID HASH: Expected a valid $2a$ / $2b$ / $2y$ Bcrypt hash string.');
     }
   };
 
-  // QR Code SVG representation (using Google Charts API or inline render)
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${qrSize}x${qrSize}&data=${encodeURIComponent(qrText)}&color=${qrColor.replace('#', '')}&bgcolor=${qrBgColor.replace('#', '')}&margin=10`;
+  // --- Real Local QR Code Generation (PNG + SVG via qrcode package) ---
+  useEffect(() => {
+    if (tool.id !== 'qr-advanced-generator' && tool.slug !== 'qr-advanced-generator') return;
+    let active = true;
+    const payload = qrText.trim();
+    if (!payload) {
+      setQrPngUrl('');
+      setQrSvgMarkup('');
+      setQrError('Enter URL or text data to generate a QR code.');
+      return;
+    }
+    setQrError(null);
+    const opts = {
+      width: qrSize,
+      margin: 2,
+      color: {
+        dark: qrColor,
+        light: qrBgColor
+      }
+    };
+    Promise.all([
+      QRCode.toDataURL(payload, opts),
+      QRCode.toString(payload, { ...opts, type: 'svg' })
+    ])
+      .then(([pngUrl, svgText]) => {
+        if (!active) return;
+        setQrPngUrl(pngUrl);
+        setQrSvgMarkup(svgText);
+      })
+      .catch((err: any) => {
+        if (!active) return;
+        setQrError(err?.message || 'Unable to encode text into QR code.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [qrText, qrColor, qrBgColor, qrSize, tool.id, tool.slug]);
+
+  const handleDownloadQrSvg = () => {
+    if (!qrSvgMarkup) return;
+    const blob = new Blob([qrSvgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'toolstack-qrcode.svg';
+    a.click();
+    URL.revokeObjectURL(url);
+    onSuccess('Downloaded SVG QR code.');
+  };
 
   return (
     <div className="space-y-6">
@@ -247,43 +321,78 @@ ToolStack is a **100% client-side** utilities powerhouse.
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Color</label>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Foreground Color</label>
                   <input
                     type="color"
                     value={qrColor}
                     onChange={(e) => setQrColor(e.target.value)}
-                    className="w-full h-10 p-1 rounded-xl cursor-pointer"
+                    className="w-full h-11 p-1 rounded-xl cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Background</label>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Background Color</label>
                   <input
                     type="color"
                     value={qrBgColor}
                     onChange={(e) => setQrBgColor(e.target.value)}
-                    className="w-full h-10 p-1 rounded-xl cursor-pointer"
+                    className="w-full h-11 p-1 rounded-xl cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-slate-500 mb-1">
+                  Output Size ({qrSize} × {qrSize} px)
+                </label>
+                <input
+                  type="range"
+                  min={160}
+                  max={512}
+                  step={16}
+                  value={qrSize}
+                  onChange={(e) => setQrSize(Number(e.target.value))}
+                  className="w-full"
+                />
               </div>
             </div>
 
             <div className="p-6 bg-slate-50 dark:bg-slate-800/60 rounded-3xl border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center space-y-4">
-              <img
-                src={qrImageUrl}
-                alt="QR Code"
-                width="176"
-                height="176"
-                className="w-44 h-44 rounded-2xl shadow-md bg-white p-2"
-              />
-              <a
-                href={qrImageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                download="qrcode.png"
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
-              >
-                <Download className="w-3.5 h-3.5" /> Download QR
-              </a>
+              {qrError ? (
+                <div className="text-xs text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{qrError}</span>
+                </div>
+              ) : qrPngUrl ? (
+                <img
+                  src={qrPngUrl}
+                  alt="Generated QR Code"
+                  width="176"
+                  height="176"
+                  className="w-44 h-44 rounded-2xl shadow-md bg-white p-2"
+                />
+              ) : null}
+
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {qrPngUrl && (
+                  <a
+                    href={qrPngUrl}
+                    download="toolstack-qrcode.png"
+                    onClick={() => onSuccess('Downloaded PNG QR code.')}
+                    className="min-h-[44px] px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download PNG
+                  </a>
+                )}
+                {qrSvgMarkup && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadQrSvg}
+                    className="min-h-[44px] px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download SVG
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -319,17 +428,32 @@ ToolStack is a **100% client-side** utilities powerhouse.
                 <div className="text-[10px] text-slate-400 mt-1">Recommended: 10 or 12 for web production</div>
               </div>
 
-              <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-2xl border border-indigo-200 dark:border-indigo-800 space-y-2">
-                <span className="text-xs font-bold text-slate-500 uppercase">Computed Bcrypt Hash</span>
-                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-indigo-300 dark:border-indigo-700 font-mono text-xs text-indigo-600 dark:text-indigo-400 break-all select-all">
-                  {generatedBcryptHash}
+              <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-2xl border border-indigo-200 dark:border-indigo-800 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Computed Bcrypt Hash</span>
+                  <span className="text-[10px] text-slate-400">CSPRNG Salt</span>
                 </div>
-                <button
-                  onClick={() => handleCopy(generatedBcryptHash, 'Bcrypt Hash')}
-                  className="px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold flex items-center gap-1"
-                >
-                  <Copy className="w-3.5 h-3.5" /> Copy Hash
-                </button>
+                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-indigo-300 dark:border-indigo-700 font-mono text-xs text-indigo-600 dark:text-indigo-400 break-all select-all">
+                  {generatedBcryptHash || 'Enter a password above to hash'}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleGenerateBcrypt}
+                    disabled={bcryptHashing || !bcryptPass}
+                    className="min-h-[44px] px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${bcryptHashing ? 'animate-spin' : ''}`} /> Re-salt & Hash
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(generatedBcryptHash, 'Bcrypt Hash')}
+                    disabled={!generatedBcryptHash}
+                    className="min-h-[44px] px-3.5 py-1.5 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copy Hash
+                  </button>
+                </div>
               </div>
             </div>
 

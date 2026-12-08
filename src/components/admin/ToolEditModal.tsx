@@ -18,6 +18,7 @@ import {
   FileText
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { ConfirmModal } from '../common/ConfirmModal';
 
 interface ToolEditModalProps {
   isOpen: boolean;
@@ -73,6 +74,7 @@ export const ToolEditModal: React.FC<ToolEditModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   // Initialize form when opened or tool changes
   useEffect(() => {
@@ -277,12 +279,14 @@ export const ToolEditModal: React.FC<ToolEditModalProps> = ({
   };
 
   // Reset override back to original defaults
-  const handleResetToDefault = async () => {
+  const handleResetToDefault = () => {
     if (!toolToEdit) return;
-    if (!window.confirm(`Reset "${toolToEdit.name}" back to its built-in system defaults? Any custom modifications will be cleared.`)) {
-      return;
-    }
+    setConfirmResetOpen(true);
+  };
 
+  const executeResetToDefault = async () => {
+    if (!toolToEdit) return;
+    setConfirmResetOpen(false);
     setIsSaving(true);
     try {
       await resetToolToDefault(toolToEdit.id);
@@ -687,6 +691,20 @@ export const ToolEditModal: React.FC<ToolEditModalProps> = ({
           </div>
         </form>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmResetOpen}
+        title="Reset Tool to Defaults"
+        message={
+          toolToEdit
+            ? `Reset "${toolToEdit.name}" back to its built-in system defaults? Any custom modifications will be cleared.`
+            : 'Reset this tool to built-in defaults?'
+        }
+        confirmLabel="Reset to Defaults"
+        variant="warning"
+        onConfirm={executeResetToDefault}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
     </div>
   );
 };

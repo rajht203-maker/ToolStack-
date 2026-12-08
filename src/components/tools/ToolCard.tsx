@@ -82,9 +82,9 @@ export const ToolCard: React.FC<ToolCardProps> = ({
                 title={`Rank #${popularityRank} with ${clickCount ?? 0} clicks recorded`}
               >
                 <Flame className={`w-3 h-3 ${popularityRank <= 3 ? 'text-amber-500 fill-amber-500' : 'text-slate-400'}`} />
-                <span>#{popularityRank}</span>
+                <span className="tabular-nums">#{popularityRank}</span>
                 {clickCount !== undefined && (
-                  <span className="opacity-75 font-medium">({clickCount})</span>
+                  <span className="opacity-75 font-medium tabular-nums">({clickCount})</span>
                 )}
               </span>
             )}
@@ -104,6 +104,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({
             <button
               type="button"
               onClick={(e) => {
+                e.preventDefault();
                 e.stopPropagation();
                 if (inStack) {
                   removeFromStack(tool.id);
@@ -111,12 +112,13 @@ export const ToolCard: React.FC<ToolCardProps> = ({
                   addToStack({ id: tool.id, name: tool.name, category: tool.category });
                 }
               }}
-              className={`p-1.5 rounded-full transition-colors ${
+              className={`min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 rounded-full transition-colors ${
                 inStack
                   ? 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 dark:text-indigo-400'
-                  : 'text-slate-300 dark:text-slate-600 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'text-slate-400 dark:text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
               title={inStack ? 'In My Stack (click to remove)' : 'Add to My Stack (cloud synced)'}
+              aria-label={inStack ? 'Remove from My Stack' : 'Add to My Stack'}
             >
               <Layers className={`w-4 h-4 ${inStack ? 'fill-indigo-600/30 dark:fill-indigo-400/30' : ''}`} />
             </button>
@@ -125,15 +127,17 @@ export const ToolCard: React.FC<ToolCardProps> = ({
             <button
               type="button"
               onClick={(e) => {
+                e.preventDefault();
                 e.stopPropagation();
                 toggleFavorite(tool.id, tool.name);
               }}
-              className={`p-1.5 rounded-full transition-colors ${
+              className={`min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 rounded-full transition-colors ${
                 favorited
                   ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/40'
-                  : 'text-slate-300 dark:text-slate-600 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'text-slate-400 dark:text-slate-500 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
               title={favorited ? 'Remove from favorites' : 'Add to favorites'}
+              aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
             >
               <Heart className={`w-4 h-4 ${favorited ? 'fill-current' : ''}`} />
             </button>

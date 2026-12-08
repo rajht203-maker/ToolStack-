@@ -7,6 +7,7 @@ import { MultiplexAd } from '../ads/MultiplexAd';
 import { InFeedAd } from '../ads/InFeedAd';
 import { IconRenderer } from '../common/IconRenderer';
 import { ProblemSolverBar } from '../common/ProblemSolverBar';
+import { BrandLogo } from '../common/BrandLogo';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { HOMEPAGE_FAQS } from '../../utils/seoConfig';
@@ -184,9 +185,12 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-500/5 blur-3xl rounded-full pointer-events-none" />
 
         <div className="relative max-w-4xl mx-auto space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/80 text-indigo-700 dark:text-indigo-300 text-xs font-bold uppercase tracking-widest shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span>Free Web Utilities • 100% In-Browser Execution</span>
+          <div className="flex flex-col items-center gap-3">
+            <BrandLogo className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl shadow-xl shadow-indigo-500/20 border-2 border-indigo-400/30" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/80 text-indigo-700 dark:text-indigo-300 text-xs font-bold uppercase tracking-widest shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <span>Free Web Utilities • Browser-First Execution</span>
+            </div>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-tight text-slate-900 dark:text-white">
@@ -194,7 +198,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </h1>
 
           <p className="text-sm sm:text-base lg:text-lg text-slate-500 dark:text-slate-400 font-medium max-w-2xl mx-auto leading-relaxed">
-            Fast, 100% private in-browser utilities. Merge PDFs, compress images, calculate loan EMIs, format JSON, generate QR codes, and convert files with zero server uploads.
+            Fast, browser-first web utilities. Merge PDFs, compress images, calculate loan EMIs, format JSON, generate QR codes, and convert files directly in your browser without file uploads.
           </p>
 
           {/* Quick Popular Tool Shortcuts (Internal Crawlable Links) */}
@@ -259,7 +263,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           {/* Dynamic Search Interface */}
           {searchMode === 'problem' ? (
             <div className="pt-2">
-              <ProblemSolverBar onSelectTool={onSelectTool} />
+              <ProblemSolverBar onSelectTool={handleToolSelection} />
             </div>
           ) : (
             <div className="max-w-xl mx-auto pt-2">
@@ -286,11 +290,11 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 pt-2 text-xs font-bold uppercase tracking-wider">
             <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
               <ShieldCheck className="w-4 h-4 text-emerald-500" />
-              100% Client-Side
+              Browser-First Processing
             </span>
             <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
               <Lock className="w-4 h-4 text-emerald-500" />
-              Zero Remote Logging
+              No Stored Uploads
             </span>
             <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
               <Zap className="w-4 h-4 text-amber-500" />
@@ -450,7 +454,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               onSelectCategory(null);
               setMemberOnlyFilter(false);
             }}
-            className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+            className={`min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all tabular-nums ${
               selectedCategory === null && !memberOnlyFilter
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200 dark:shadow-none'
                 : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-300 dark:hover:border-indigo-500'
@@ -460,7 +464,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </button>
           <button
             onClick={() => setMemberOnlyFilter(!memberOnlyFilter)}
-            className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+            className={`min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all tabular-nums ${
               memberOnlyFilter
                 ? 'bg-amber-600 text-white shadow-md shadow-amber-200 dark:shadow-none'
                 : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-amber-400 dark:hover:border-amber-500'
@@ -549,7 +553,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <button
               type="button"
               onClick={() => setFavoritesOnly(!favoritesOnly)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                 favoritesOnly
                   ? 'bg-rose-500 text-white shadow-xs'
                   : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-rose-300'
@@ -558,7 +562,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             >
               <Heart className={`w-3.5 h-3.5 ${favoritesOnly ? 'fill-current' : 'text-rose-500'}`} />
               <span>Favorites Only</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${favoritesOnly ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800'}`}>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${favoritesOnly ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800'}`}>
                 {favorites.length}
               </span>
             </button>
@@ -573,7 +577,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   setSearchQuery('');
                   setMemberOnlyFilter(false);
                 }}
-                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline font-medium"
+                className="min-h-[44px] sm:min-h-[36px] px-2 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 underline font-medium"
               >
                 Reset all filters
               </button>
@@ -582,14 +586,15 @@ export const HomePage: React.FC<HomePageProps> = ({
 
           {/* Sort By Dropdown */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
               <ArrowUpDown className="w-3.5 h-3.5" />
               <span>Sort:</span>
             </span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              aria-label="Sort tools by"
+              className="min-h-[44px] sm:min-h-[36px] px-3 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
             >
               <option value="popular">Most Popular</option>
               <option value="name-asc">Name (A – Z)</option>
@@ -638,33 +643,27 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="bg-slate-900 dark:bg-slate-900/90 rounded-3xl p-6 sm:p-12 text-white border border-slate-800 shadow-xl relative overflow-hidden">
           <div className="relative z-10 max-w-2xl space-y-4">
-            <div className="flex items-center gap-3">
-              <p className="text-xs font-bold text-indigo-400 uppercase tracking-widest">Security Status</p>
-              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>End-to-End Client Encrypted</span>
-              </div>
-            </div>
+            <p className="text-xs font-bold text-indigo-400 uppercase tracking-widest">Architecture &amp; Data Handling</p>
 
-            <h3 className="text-3xl sm:text-4xl font-black tracking-tighter leading-tight">
-              Your Files Never Leave Your Device.
+            <h3 className="text-2xl sm:text-4xl font-black tracking-tighter leading-tight">
+              Browser-First Processing for Your Files.
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-medium">
-              Unlike other tool suites that upload your confidential PDFs, private images, and database queries to remote servers, ToolStack computes everything inside your web browser using HTML5 Canvas, Web Crypto, and WebAssembly.
+              Core PDF, image, formatting, hashing, and calculator utilities compute inside your web browser using HTML5 Canvas, Web Crypto, and WebAssembly—so your files remain on your device. Tools marked as AI or live network diagnostics (SSL, DNS, HTTP headers) perform on-demand requests via encrypted endpoints without archiving uploaded files.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Zero server logs or remote uploads</span>
+                <span>In-browser execution for file &amp; media tools</span>
               </div>
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Unlimited file processing forever</span>
+                <span>Optional account sync for favorites &amp; history</span>
               </div>
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>GDPR & HIPAA compliant architecture</span>
+                <span>Clear disclosure for AI &amp; network lookups</span>
               </div>
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
                 <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -675,7 +674,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* Editorial Explainer Section: About ToolStack, Privacy & Usage (350+ words for AdSense & Google Indexation) */}
+      {/* Editorial Explainer Section: About ToolStack, Privacy & Usage */}
       <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6">
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm space-y-6">
           <div className="space-y-2 border-b border-slate-100 dark:border-slate-800 pb-5">
@@ -686,7 +685,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               About ToolStack – Free Online PDF, Image, Text &amp; Calculator Tools
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-              ToolStack is an all-in-one suite of modern, high-performance web utilities built for professionals, students, creators, and everyday internet users. Designed with a strict client-side first architecture, ToolStack empowers you to merge PDFs, compress high-resolution images, format complex JSON code, calculate loan EMIs, convert units, and generate secure passwords without installation, watermarks, or account registration.
+              ToolStack is an all-in-one suite of web utilities built for professionals, students, creators, and everyday internet users. Designed with a browser-first architecture, ToolStack lets you merge PDFs, compress images, format JSON code, calculate loan EMIs, convert units, and generate cryptographic hashes without installation or forced watermarks.
             </p>
           </div>
 
@@ -696,10 +695,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 1
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                100% Client-Side &amp; Private
+                Browser-First &amp; Transparent
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Traditional online converters upload your confidential contracts, medical scans, spreadsheets, and private images to remote third-party cloud servers. ToolStack takes a radically different approach: every calculation and document conversion takes place 100% inside your web browser using HTML5 Canvas, WebAssembly, and local JavaScript memory. Your files never leave your computer or phone.
+                Document and media conversions, code formatters, and calculators execute directly inside your browser using HTML5 Canvas, Web Crypto, and WebAssembly. When you explicitly use AI writing tools or live DNS/TLS/HTTP header diagnostics, only the query or hostname you enter is checked in real time.
               </p>
             </div>
 
@@ -738,7 +737,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             Explore All Tool Categories
           </h2>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-3">
           {categories.map((cat) => {
             const count = activeTools.filter(t => t.category === cat.id).length;
             return (
@@ -751,17 +750,17 @@ export const HomePage: React.FC<HomePageProps> = ({
                     onSelectCategory(cat.id);
                   }
                 }}
-                className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-md transition-all group flex flex-col justify-between"
+                className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-md transition-all group flex flex-col justify-between min-h-[64px]"
               >
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                     <IconRenderer name={cat.icon} className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                       {cat.name}
                     </h3>
-                    <p className="text-[10px] text-slate-400 font-medium">
+                    <p className="text-[10px] text-slate-400 font-medium tabular-nums">
                       {count} utilities
                     </p>
                   </div>

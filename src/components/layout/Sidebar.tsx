@@ -5,6 +5,7 @@ import { ToolItem } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { IconRenderer } from '../common/IconRenderer';
+import { BrandLogo } from '../common/BrandLogo';
 import {
   Home,
   Sparkles,
@@ -89,9 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={onGoHome}
           className="flex items-center gap-2.5 cursor-pointer group"
         >
-          <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-lg shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform shrink-0">
-            T
-          </div>
+          <BrandLogo className="w-9 h-9 rounded-xl shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform border border-indigo-400/30" />
           {isOpen && (
             <div className="overflow-hidden">
               <span className="text-base font-black tracking-tight text-slate-900 dark:text-white block leading-tight">

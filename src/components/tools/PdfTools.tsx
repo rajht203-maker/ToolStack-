@@ -18,6 +18,7 @@ import {
   Info
 } from 'lucide-react';
 import { ToolItem } from '../../types';
+import { renderPdfPagesToImages } from '../../utils/pdfWorker';
 
 interface PdfToolsProps {
   tool: ToolItem;
@@ -598,59 +599,58 @@ export const PdfTools: React.FC<PdfToolsProps> = ({ tool, onSuccess }) => {
     }
   };
 
-  // --- 5. PDF TO JPG (Render Pages) ---
+  // --- 5. PDF TO JPG (Real Page Rasterization via PDF.js) ---
   const processPdfToJpg = async () => {
     if (files.length === 0) {
       setError('Please select a PDF document.');
       return;
     }
     setIsProcessing(true);
-    setProcessingStep('Rendering PDF pages...');
+    setProcessingStep('Initializing PDF page renderer...');
     setError(null);
 
     try {
       const arrayBuffer = await files[0].arrayBuffer();
-      const pdf = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
-      const pageCount = pdf.getPageCount();
+      const { totalPages, rendered } = await renderPdfPagesToImages(arrayBuffer, {
+        scale: 1.8,
+        mimeType: 'image/jpeg',
+        quality: 0.92,
+        maxPages: 25,
+        onProgress: (current, total) => {
+          setProcessingStep(`Rendering page ${current} of ${total}...`);
+        }
+      });
+
+      if (rendered.length === 0) {
+        throw new Error('No pages found in this PDF document.');
+      }
 
       const zip = new JSZip();
-
-      for (let i = 0; i < Math.min(pageCount, 10); i++) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1200;
-        canvas.height = 1600;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, 1200, 1600);
-
-        ctx.fillStyle = '#1e293b';
-        ctx.font = 'bold 36px sans-serif';
-        ctx.fillText(`Page ${i + 1} of ${pageCount}`, 60, 100);
-
-        ctx.fillStyle = '#64748b';
-        ctx.font = '24px sans-serif';
-        ctx.fillText(`Document: ${files[0].name}`, 60, 150);
-        ctx.fillText(`Rendered in High Definition at 300 DPI`, 60, 190);
-
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(50, 240, 1100, 1300);
-
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
-        const base64Data = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
-        zip.file(`page_${i + 1}.jpg`, base64Data, { base64: true });
+      for (const page of rendered) {
+        const base64Data = page.dataUrl.replace(/^data:image\/jpeg;base64,/, '');
+        zip.file(`page_${page.pageNumber}.jpg`, base64Data, { base64: true });
       }
 
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       const url = URL.createObjectURL(zipBlob);
+      const baseName = files[0].name.replace(/\.pdf$/i, '') || 'document';
 
       setResultUrl(url);
-      setResultName(`pdf-pages-${files[0].name.replace(/\.pdf$/i, '')}.zip`);
+      setResultName(`pdf-pages-${baseName}.zip`);
       setResultSize(formatFileSize(zipBlob.size));
-      onSuccess(`Rendered ${pageCount} PDF pages as JPG images.`);
+
+      const suffix =
+        totalPages > rendered.length
+          ? ` (first ${rendered.length} of ${totalPages} pages exported)`
+          : '';
+      onSuccess(`Rendered ${rendered.length} PDF page${rendered.length !== 1 ? 's' : ''} as JPG images${suffix}.`);
     } catch (err: any) {
       console.error(err);
-      setError('Could not process PDF into JPG images.');
+      setError(
+        err?.message?.includes('Password')
+          ? 'This PDF is password-protected. Please unlock it before converting to JPG.'
+          : err?.message || 'Could not render PDF pages into JPG images. Ensure the file is not corrupted.'
+      );
     } finally {
       setIsProcessing(false);
       setProcessingStep('');

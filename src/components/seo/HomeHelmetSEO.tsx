@@ -9,9 +9,9 @@ interface HomeHelmetSEOProps {
 export const HomeHelmetSEO: React.FC<HomeHelmetSEOProps> = () => {
   const origin = getSiteOrigin();
   const title = 'ToolStack - Free Online PDF, Image, Text & Calculator Tools';
-  const description = 'Free online tools for PDF merging, image compression, text manipulation, code formatting, and financial calculations. 100% private, client-side, zero signup.';
+  const description = 'Free online tools for PDF merging, image compression, text manipulation, code formatting, and financial calculations. Browser-first utilities with no signup.';
   const canonicalUrl = `${origin}/`;
-  const ogImage = `${origin}/og-image.png`;
+  const ogImage = `${origin}/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png`;
 
   const websiteSchema = {
     '@context': 'https://schema.org',
@@ -38,8 +38,8 @@ export const HomeHelmetSEO: React.FC<HomeHelmetSEOProps> = () => {
       <meta property="og:description" content={description} />
       <meta property="og:url" content={canonicalUrl} />
       <meta property="og:image" content={ogImage} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
+      <meta property="og:image:width" content="1254" />
+      <meta property="og:image:height" content="1254" />
 
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
