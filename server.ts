@@ -29,6 +29,22 @@ async function startServer() {
     });
   });
 
+  app.get('/ads.txt', (_req, res) => {
+    const candidates = [
+      path.resolve(process.cwd(), 'dist', 'ads.txt'),
+      path.resolve(process.cwd(), 'public', 'ads.txt'),
+      path.resolve(process.cwd(), 'ads.txt'),
+    ];
+    const existing = candidates.find((filePath) => fs.existsSync(filePath));
+    const body = existing
+      ? fs.readFileSync(existing, 'utf-8')
+      : 'google.com, pub-9951412841260181, DIRECT, f08c47fec0942fa0\n';
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.status(200).send(body);
+  });
+
   app.post('/api/gemini/generate', handleGeminiGenerate);
   app.post('/api/tools/ssl-check', handleSslCheck);
   app.post('/api/tools/headers', handleHttpHeaders);

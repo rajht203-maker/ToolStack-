@@ -99,6 +99,12 @@ export function generateRobotsTxt(customOrigin?: string): string {
   const sitemapUrl = `${origin}${basePath}/sitemap.xml`;
 
   return `# ToolStack Robots.txt - Search Engine Crawling Policy
+User-agent: Google-adstxt
+Allow: /ads.txt
+
+User-agent: Mediapartners-Google
+Allow: /
+
 User-agent: *
 Allow: /
 
