@@ -41,7 +41,11 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 // Initialize Firestore with custom database ID
 let firestoreDb;
 try {
-  firestoreDb = initializeFirestore(app, {}, firebaseConfig.firestoreDatabaseId);
+  firestoreDb = initializeFirestore(
+    app,
+    { experimentalAutoDetectLongPolling: true },
+    firebaseConfig.firestoreDatabaseId
+  );
 } catch {
   firestoreDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 }

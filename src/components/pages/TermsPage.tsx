@@ -14,9 +14,10 @@ import { getSiteOrigin } from '../../utils/seoConfig';
 
 interface TermsPageProps {
   onGoHome: () => void;
+  onOpenContact?: () => void;
 }
 
-export const TermsPage: React.FC<TermsPageProps> = ({ onGoHome }) => {
+export const TermsPage: React.FC<TermsPageProps> = ({ onGoHome, onOpenContact }) => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -168,7 +169,19 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onGoHome }) => {
           <section className="space-y-2 pt-4 border-t border-slate-100 dark:border-slate-800">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Questions Regarding Terms?</h3>
             <p>
-              For legal inquiries or questions concerning these Terms &amp; Conditions, please reach out via our contact page or email us at <strong>contact@toolstack.app</strong>.
+              For legal inquiries or questions concerning these Terms &amp; Conditions, please reach out via our{' '}
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  if (onOpenContact && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                    e.preventDefault();
+                    onOpenContact();
+                  }
+                }}
+                className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+              >
+                Contact Us page
+              </a>.
             </p>
           </section>
         </div>

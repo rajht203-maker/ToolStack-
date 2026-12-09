@@ -5,7 +5,7 @@ import {
   Eye, 
   Cookie, 
   ExternalLink, 
-  Mail, 
+  MessageSquare,
   CheckCircle2, 
   ArrowLeft, 
   FileText, 
@@ -19,16 +19,16 @@ import {
 interface PrivacyPolicyPageProps {
   onGoHome: () => void;
   onSelectCategory?: (catId: string) => void;
+  onOpenContact?: () => void;
 }
 
-export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }) => {
+export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome, onOpenContact }) => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const lastUpdated = 'September 24, 2026';
   const siteUrl = 'https://toolstack-eosin.vercel.app';
-  const contactEmail = 'privacy@toolstack.app';
   const publisherId = 'ca-pub-9951412841260181';
 
   return (
@@ -493,10 +493,19 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
             </div>
 
             <p className="text-xs pt-1">
-              To exercise any of these statutory rights, please email us directly at{' '}
-              <a href={`mailto:${contactEmail}`} className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
-                {contactEmail}
-              </a>. We verify and respond to all verifiable consumer inquiries within 30 days without charge.
+              To exercise any of these statutory rights, please submit a privacy inquiry through our{' '}
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  if (onOpenContact && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                    e.preventDefault();
+                    onOpenContact();
+                  }
+                }}
+                className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+              >
+                Contact Us page
+              </a>. We verify and respond to consumer inquiries promptly without charge.
             </p>
           </section>
 
@@ -510,9 +519,18 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
               Protecting children&apos;s privacy is of paramount importance to us. ToolStack is intended for general audiences and developers and does not knowingly solicit or collect personal information from children under the age of 13 (or under 16 in the EEA/UK), in accordance with the United States Children&apos;s Online Privacy Protection Act (COPPA).
             </p>
             <p>
-              If you are a parent or guardian and become aware that your child has provided us with personal information without parental consent, please contact us immediately at{' '}
-              <a href={`mailto:${contactEmail}`} className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">
-                {contactEmail}
+              If you are a parent or guardian and become aware that your child has provided us with personal information without parental consent, please notify us immediately via our{' '}
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  if (onOpenContact && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                    e.preventDefault();
+                    onOpenContact();
+                  }
+                }}
+                className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+              >
+                Contact Us page
               </a>, and we will promptly purge the information from our records.
             </p>
           </section>
@@ -540,20 +558,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
               Contact Us &amp; Inquiries
             </h2>
             <p>
-              If you have any questions, suggestions, or concerns regarding this Privacy Policy, our data protection practices, or Google AdSense disclosures, please do not hesitate to contact our team:
+              If you have any questions, suggestions, or concerns regarding this Privacy Policy, our data protection practices, or Google AdSense disclosures, please submit an inquiry through our Contact Us page:
             </p>
 
             <div className="p-5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1.5">
-                  <Mail className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  ToolStack Privacy &amp; Legal Support
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Primary Email:{' '}
-                  <a href={`mailto:${contactEmail}`} className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
-                    {contactEmail}
-                  </a>
+                  <MessageSquare className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  ToolStack Privacy &amp; Support Form
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
                   Official Website:{' '}
@@ -564,11 +576,17 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome }
               </div>
 
               <a
-                href={`mailto:${contactEmail}?subject=ToolStack%20Privacy%20Policy%20Inquiry`}
+                href="/contact"
+                onClick={(e) => {
+                  if (onOpenContact && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                    e.preventDefault();
+                    onOpenContact();
+                  }
+                }}
                 className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-200 dark:shadow-none transition-all flex items-center gap-1.5"
               >
-                <Mail className="w-3.5 h-3.5" />
-                <span>Send Email</span>
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Open Contact Page</span>
               </a>
             </div>
           </section>

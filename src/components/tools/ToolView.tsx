@@ -29,7 +29,6 @@ import {
   Zap,
   Smartphone,
   ExternalLink,
-  Mail,
   Send,
   MessageCircle,
   X,
@@ -352,12 +351,6 @@ export const ToolView: React.FC<ToolViewProps> = ({
       url: `https://reddit.com/submit?url=${encodeURIComponent(permalink)}&title=${encodeURIComponent(shareTitle)}`,
       icon: MessageCircle,
       textColor: 'hover:text-orange-600 dark:hover:text-orange-400'
-    },
-    {
-      name: 'Email',
-      url: `mailto:?subject=${encodeURIComponent(shareTitle)}&body=${encodeURIComponent(`${shareText}\n\nAccess the tool directly here:\n${permalink}`)}`,
-      icon: Mail,
-      textColor: 'hover:text-violet-600 dark:hover:text-violet-400'
     }
   ];
 
@@ -675,7 +668,7 @@ export const ToolView: React.FC<ToolViewProps> = ({
                 <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Or share directly to:
                 </p>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="flex flex-wrap justify-center gap-1.5">
                   {socialChannels.map((channel) => {
                     const Icon = channel.icon;
                     return (
@@ -684,7 +677,7 @@ export const ToolView: React.FC<ToolViewProps> = ({
                         href={channel.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`p-2 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-all ${channel.textColor}`}
+                        className={`flex-1 min-w-[88px] p-2 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-all ${channel.textColor}`}
                       >
                         <Icon className="w-4 h-4 shrink-0" />
                         <span className="truncate max-w-full">{channel.name}</span>

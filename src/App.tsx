@@ -746,6 +746,7 @@ function AppContent() {
                 <div key="terms-page" className="w-full animate-in fade-in duration-200">
                   <TermsPage
                     onGoHome={handleGoHome}
+                    onOpenContact={handleOpenContact}
                   />
                 </div>
               ) : disclaimerOpen ? (
@@ -779,6 +780,7 @@ function AppContent() {
                   <PrivacyPolicyPage
                     onGoHome={handleGoHome}
                     onSelectCategory={handleSelectCategory}
+                    onOpenContact={handleOpenContact}
                   />
                 </div>
               ) : adminPanelOpen ? (

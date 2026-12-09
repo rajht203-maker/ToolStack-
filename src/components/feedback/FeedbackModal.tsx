@@ -43,13 +43,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const [rating, setRating] = useState<number>(5);
   const [comment, setComment] = useState('');
   const [keepPrivate, setKeepPrivate] = useState<boolean>(true);
-  const [userEmail, setUserEmail] = useState('');
   const [userName, setUserName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Sync currentTool when modal opens (DO NOT autofill user email or name - respect user privacy)
+  // Sync currentTool when modal opens (DO NOT autofill user name - respect user privacy)
   useEffect(() => {
     if (isOpen) {
       if (currentTool) {
@@ -59,7 +58,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
       }
       // Keep private by default; do NOT auto-populate personal identity
       setKeepPrivate(true);
-      setUserEmail('');
       setUserName('');
       setIsSubmitted(false);
       setErrorMessage(null);
@@ -87,8 +85,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     setErrorMessage(null);
 
     try {
-      // When keepPrivate is true (default), absolutely NO email, name, or personal userId is attached
-      const finalEmail = keepPrivate ? '' : userEmail.trim();
+      // When keepPrivate is true (default), absolutely NO name, email, or personal userId is attached
       const finalName = keepPrivate ? 'Anonymous Member' : (userName.trim() || 'Community Member');
       const finalUserId = keepPrivate ? 'anonymous' : (user?.uid || 'guest');
 
@@ -99,7 +96,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         type: feedbackType,
         comment: finalComment,
         userId: finalUserId,
-        userEmail: finalEmail,
+        userEmail: '',
         userName: finalName,
         isPrivate: keepPrivate,
       });
@@ -329,7 +326,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                         </span>
                       </h4>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Your identity, email, and name are protected and will never be shown to anyone.
+                        Your identity and name are protected and kept private by default.
                       </p>
                     </div>
                   </div>
@@ -342,7 +339,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                         const val = e.target.checked;
                         setKeepPrivate(val);
                         if (val) {
-                          setUserEmail('');
                           setUserName('');
                         }
                       }}
@@ -361,46 +357,31 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   <div className="pt-3 border-t border-indigo-100 dark:border-indigo-900/60 space-y-3 animate-in fade-in duration-200">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
-                        Optional: Enter contact details if you would like an email reply.
+                        Optional: Enter a display name to credit with your feedback.
                       </span>
-                      {user && (
+                      {user && user.displayName && (
                         <button
                           type="button"
                           onClick={() => {
-                            setUserEmail(user.email || '');
                             setUserName(user.displayName || '');
                           }}
                           className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                         >
-                          Use my signed-in info
+                          Use my display name
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                          Your Email (Optional)
-                        </label>
-                        <input
-                          type="email"
-                          value={userEmail}
-                          onChange={(e) => setUserEmail(e.target.value)}
-                          placeholder="name@example.com"
-                          className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-hidden focus:ring-2 focus:ring-indigo-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                          Your Name (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={userName}
-                          onChange={(e) => setUserName(e.target.value)}
-                          placeholder="e.g. Alex"
-                          className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-hidden focus:ring-2 focus:ring-indigo-500"
-                        />
-                      </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                        Display Name (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={userName}
+                        onChange={(e) => setUserName(e.target.value)}
+                        placeholder="e.g. Alex"
+                        className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white outline-hidden focus:ring-2 focus:ring-indigo-500"
+                      />
                     </div>
                   </div>
                 )}

@@ -824,13 +824,13 @@ writeStaticPage(
   <main style="max-width: 860px; margin: 0 auto; padding: 40px 20px; font-family: system-ui, -apple-system, sans-serif; line-height: 1.7;">
     <h1 style="font-size: 38px; font-weight: 900; color: #0f172a; margin: 0 0 16px 0;">Contact ToolStack Support</h1>
     <p style="font-size: 16px; color: #475569; margin-bottom: 24px;">
-      Use our interactive feedback form or the email below to report a broken tool, suggest a utility, or share feedback about ToolStack.
+      Use our interactive feedback form to report a broken tool, suggest a utility, or share feedback about ToolStack.
     </p>
 
     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; margin-bottom: 32px;">
-      <h2 style="font-size: 20px; font-weight: 900; color: #0f172a; margin: 0 0 12px 0;">Direct Communication Channels</h2>
+      <h2 style="font-size: 20px; font-weight: 900; color: #0f172a; margin: 0 0 12px 0;">Support &amp; Feedback Channel</h2>
       <p style="font-size: 14px; color: #475569; margin-bottom: 8px;">
-        <strong>Email Support:</strong> <a href="mailto:contact@toolstack.app" style="color: #4f46e5; text-decoration: none; font-weight: 700;">contact@toolstack.app</a>
+        <strong>In-App Feedback Form:</strong> Submit bug reports, new tool suggestions, and general inquiries directly on this page without providing an email address.
       </p>
       <p style="font-size: 14px; color: #475569; margin: 0;">
         <strong>Bug Reports &amp; Feature Requests:</strong> Please include your browser name, operating system, and any error message encountered.
@@ -895,7 +895,7 @@ writeStaticPage(
     <section style="margin-bottom: 28px;">
       <h2 style="font-size: 20px; font-weight: 900; color: #0f172a; margin: 0 0 10px 0;">4. Contact Us Regarding Privacy</h2>
       <p style="font-size: 14px; color: #475569; margin: 0;">
-        If you have questions about our privacy practices, contact us anytime at <a href="mailto:contact@toolstack.app" style="color: #4f46e5; text-decoration: none; font-weight: 700;">contact@toolstack.app</a>.
+        If you have questions about our privacy practices, please reach out through our <a href="/contact" style="color: #4f46e5; text-decoration: none; font-weight: 700;">Contact Us page</a>.
       </p>
     </section>
   </main>

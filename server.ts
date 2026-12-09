@@ -59,6 +59,20 @@ async function startServer() {
     });
   }
 
+  // Centralized Express error middleware (e.g., malformed JSON body or oversized payload)
+  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (err?.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Invalid JSON request body.' });
+      return;
+    }
+    if (err?.type === 'entity.too.large') {
+      res.status(413).json({ error: 'Request payload exceeds the 1 MB limit.' });
+      return;
+    }
+    console.error('Unhandled server error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  });
+
   app.listen(port, '0.0.0.0', () => {
     console.log(`ToolStack server listening on http://0.0.0.0:${port}`);
   });

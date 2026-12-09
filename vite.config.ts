@@ -12,7 +12,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
+        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png'],
         manifest: {
           id: '/',
           name: 'ToolStack - All-in-One Free Online Tools',

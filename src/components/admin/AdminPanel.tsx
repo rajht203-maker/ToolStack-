@@ -84,7 +84,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
   // --- Site Settings State ---
   const [announcement, setAnnouncement] = useState('ToolStack v3.0 is live! 75+ client-side tools with AI prompt & token builders.');
   const [maintenanceMode, setMaintenanceMode] = useState(false);
-  const [supportEmail, setSupportEmail] = useState('support@toolstack.dev');
   const [savingSettings, setSavingSettings] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -167,7 +166,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
           const data = snap.data();
           if (data.announcement) setAnnouncement(data.announcement);
           if (typeof data.maintenanceMode === 'boolean') setMaintenanceMode(data.maintenanceMode);
-          if (data.supportEmail) setSupportEmail(data.supportEmail);
         }
       } catch (err) {
         console.warn('Firestore settings load notice:', err);
@@ -273,7 +271,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
       await setDoc(doc(db, 'site_settings', 'global'), {
         announcement,
         maintenanceMode,
-        supportEmail,
         disabledTools,
         updatedAt: new Date().toISOString(),
         updatedBy: user?.email || 'admin'
@@ -1183,18 +1180,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onSelectTool })
               <p className="text-[11px] text-slate-400 mt-1">
                 This message appears globally across the top header of all user sessions.
               </p>
-            </div>
-
-            <div>
-              <label className="block font-bold uppercase text-slate-500 mb-1.5">
-                Official Support Contact Email
-              </label>
-              <input
-                type="email"
-                value={supportEmail}
-                onChange={(e) => setSupportEmail(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-xs font-medium"
-              />
             </div>
 
             <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 flex items-start gap-3">

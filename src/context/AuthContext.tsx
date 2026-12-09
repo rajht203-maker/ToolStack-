@@ -16,6 +16,8 @@ import {
   collection, 
   getDocs, 
   deleteDoc, 
+  query,
+  limit,
   serverTimestamp 
 } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -247,41 +249,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       setSyncStatus('syncing');
 
-      // Favorites
-      const favSnap = await getDocs(collection(db, 'users', uid, 'favorites'));
+      const [favSnap, histSnap, presetSnap, stackSnap, chainSnap, prefSnap] = await Promise.all([
+        getDocs(query(collection(db, 'users', uid, 'favorites'), limit(200))),
+        getDocs(query(collection(db, 'users', uid, 'history'), limit(100))),
+        getDocs(query(collection(db, 'users', uid, 'presets'), limit(100))),
+        getDocs(query(collection(db, 'users', uid, 'stack'), limit(100))),
+        getDocs(query(collection(db, 'users', uid, 'chains'), limit(100))),
+        getDoc(doc(db, 'users', uid, 'preferences', 'user_prefs')),
+      ]);
+
       const favList: UserFavorite[] = [];
       favSnap.forEach((d) => favList.push(d.data() as UserFavorite));
       setFavorites(favList);
 
-      // History
-      const histSnap = await getDocs(collection(db, 'users', uid, 'history'));
       const histList: ToolHistoryItem[] = [];
       histSnap.forEach((d) => histList.push(d.data() as ToolHistoryItem));
       histList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setHistory(histList);
 
-      // Presets
-      const presetSnap = await getDocs(collection(db, 'users', uid, 'presets'));
       const presList: SavedPreset[] = [];
       presetSnap.forEach((d) => presList.push(d.data() as SavedPreset));
       setPresets(presList);
 
-      // My Stack
-      const stackSnap = await getDocs(collection(db, 'users', uid, 'stack'));
       const stackList: UserStackItem[] = [];
       stackSnap.forEach((d) => stackList.push(d.data() as UserStackItem));
       stackList.sort((a, b) => (a.order || 0) - (b.order || 0));
       setMyStack(stackList);
 
-      // Saved Chains
-      const chainSnap = await getDocs(collection(db, 'users', uid, 'chains'));
       const chainList: SavedChain[] = [];
       chainSnap.forEach((d) => chainList.push(d.data() as SavedChain));
       chainList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setSavedChains(chainList);
 
-      // Preferences
-      const prefSnap = await getDoc(doc(db, 'users', uid, 'preferences', 'user_prefs'));
       if (prefSnap.exists()) {
         setUserPreferences(prefSnap.data() as UserPreferences);
       }
@@ -612,7 +611,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSyncStatus('offline');
       }
     } else {
-      localStorage.setItem('toolstack_chains', JSON.stringify(next));
+      try { localStorage.setItem('toolstack_chains', JSON.stringify(next)); } catch {}
     }
   };
 
@@ -628,7 +627,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSyncStatus('offline');
       }
     } else {
-      localStorage.setItem('toolstack_chains', JSON.stringify(next));
+      try { localStorage.setItem('toolstack_chains', JSON.stringify(next)); } catch {}
     }
   };
 
@@ -648,7 +647,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSyncStatus('offline');
       }
     } else {
-      localStorage.setItem('toolstack_preferences', JSON.stringify(updated));
+      try { localStorage.setItem('toolstack_preferences', JSON.stringify(updated)); } catch {}
     }
   };
 
@@ -670,7 +669,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // ignore
       }
     } else {
-      localStorage.setItem('toolstack_presets', JSON.stringify(next));
+      try { localStorage.setItem('toolstack_presets', JSON.stringify(next)); } catch {}
     }
   };
 
@@ -684,7 +683,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // ignore
       }
     } else {
-      localStorage.setItem('toolstack_presets', JSON.stringify(next));
+      try { localStorage.setItem('toolstack_presets', JSON.stringify(next)); } catch {}
     }
   };
 
@@ -693,14 +692,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (currentUser) {
       try {
         const histSnap = await getDocs(collection(db, 'users', currentUser.uid, 'history'));
-        histSnap.forEach(async (d) => {
-          await deleteDoc(d.ref);
-        });
+        await Promise.all(histSnap.docs.map((d) => deleteDoc(d.ref)));
       } catch (e) {
         // ignore
       }
     } else {
-      localStorage.removeItem('toolstack_history');
+      try { localStorage.removeItem('toolstack_history'); } catch {}
     }
   };
 
@@ -864,9 +861,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!isAdmin) return;
     try {
       const snap = await getDocs(collection(db, 'admin_logs'));
-      snap.forEach(async d => {
-        await deleteDoc(d.ref);
-      });
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
     } catch (e) {
       // ignore
     }

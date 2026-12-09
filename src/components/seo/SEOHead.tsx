@@ -58,7 +58,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ config }) => {
 
     // 5. OpenGraph Tags
     const siteOrigin = getSiteOrigin();
-    const defaultImage = `${siteOrigin}/og-image.png`;
+    const defaultImage = `${siteOrigin}/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png`;
 
     updateMetaTag('property', 'og:title', config.seoTitle);
     updateMetaTag('property', 'og:description', config.seoDescription);
