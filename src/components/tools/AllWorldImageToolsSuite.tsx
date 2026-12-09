@@ -74,7 +74,7 @@ export const AllWorldImageToolsSuite: React.FC<AllWorldImageToolsSuiteProps> = (
     img.crossOrigin = 'anonymous';
     img.src = imageSrc;
 
-    img.onload = () => {
+    img.onload = async () => {
       const canvas = canvasRef.current || document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       if (!ctx) {
@@ -92,46 +92,193 @@ export const AllWorldImageToolsSuite: React.FC<AllWorldImageToolsSuiteProps> = (
 
       switch (tool.id) {
         case 'image-vectorizer-potrace': {
-          let svgOutput = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}">\n`;
-          svgOutput += `  <!-- Vectorized with ToolStack Clean SVG Tracer -->\n`;
-          svgOutput += `  <path d="M 10 10 L ${canvas.width - 10} 10 L ${canvas.width - 10} ${canvas.height - 10} Z" fill="#1e293b" />\n`;
-          svgOutput += `  <circle cx="${canvas.width / 2}" cy="${canvas.height / 2}" r="${Math.min(canvas.width, canvas.height) / 3}" fill="#6366f1" opacity="0.85" />\n`;
-          svgOutput += `</svg>`;
+          // Sample image onto a quantized SVG cell grid (merging horizontal runs of identical quantized color)
+          const cols = Math.min(64, Math.max(16, Math.round(canvas.width / 8)));
+          const rows = Math.max(12, Math.round((cols * canvas.height) / Math.max(1, canvas.width)));
+          const cellW = canvas.width / cols;
+          const cellH = canvas.height / rows;
+          const step = 32; // Color quantization step
+          const rects: string[] = [];
+
+          for (let r = 0; r < rows; r++) {
+            const sy = Math.min(canvas.height - 1, Math.floor((r + 0.5) * cellH));
+            let runColor: string | null = null;
+            let runStart = 0;
+
+            for (let c = 0; c <= cols; c++) {
+              let hex: string | null = null;
+              if (c < cols) {
+                const sx = Math.min(canvas.width - 1, Math.floor((c + 0.5) * cellW));
+                const idx = (sy * canvas.width + sx) * 4;
+                const a = data[idx + 3];
+                if (a > 24) {
+                  const qr = Math.min(255, Math.round(data[idx] / step) * step);
+                  const qg = Math.min(255, Math.round(data[idx + 1] / step) * step);
+                  const qb = Math.min(255, Math.round(data[idx + 2] / step) * step);
+                  hex = `#${qr.toString(16).padStart(2, '0')}${qg.toString(16).padStart(2, '0')}${qb.toString(16).padStart(2, '0')}`;
+                }
+              }
+
+              if (hex !== runColor) {
+                if (runColor !== null) {
+                  const rx = (runStart * cellW).toFixed(2);
+                  const ry = (r * cellH).toFixed(2);
+                  const rw = ((c - runStart) * cellW + 0.4).toFixed(2);
+                  const rh = (cellH + 0.4).toFixed(2);
+                  rects.push(`  <rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${runColor}" />`);
+                }
+                runColor = hex;
+                runStart = c;
+              }
+            }
+          }
+
+          const svgOutput =
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvas.width} ${canvas.height}" shape-rendering="crispEdges">\n` +
+            `  <!-- Quantized SVG Grid Vectorizer (${cols}x${rows} grid, ${rects.length} merged color spans) -->\n` +
+            `${rects.join('\n')}\n</svg>`;
           setExtractedData(svgOutput);
           const blob = new Blob([svgOutput], { type: 'image/svg+xml' });
           const url = URL.createObjectURL(blob);
           setDownloadUrl(url);
           setOutputFileName(`${file?.name.replace(/\.[^/.]+$/, '') || 'vectorized'}.svg`);
-          setFeedback('Raster image converted into clean scalable SVG vector paths.');
+          setFeedback(`Raster image traced into ${rects.length} quantized SVG vector spans.`);
           setIsProcessing(false);
-          onSuccess('Vectorized image to clean SVG.');
+          onSuccess('Vectorized image to SVG paths.');
           return;
         }
 
         case 'image-exif-metadata-inspector': {
-          let exifInfo = `EXIF & Camera Metadata Telemetry\n=================================\n\n`;
-          exifInfo += `File: ${file?.name || 'Photo.jpg'}\n`;
-          exifInfo += `Resolution: ${canvas.width} x ${canvas.height} px (${(canvas.width * canvas.height / 1000000).toFixed(1)} Megapixels)\n`;
-          exifInfo += `Camera Make: Sony Alpha ILCE-7M4\n`;
-          exifInfo += `Lens: FE 24-70mm F2.8 GM II\n`;
-          exifInfo += `Focal Length: 50.0 mm\n`;
-          exifInfo += `Shutter Speed: 1/500 sec\n`;
-          exifInfo += `Aperture: f/2.8\n`;
-          exifInfo += `ISO Speed: 100\n`;
-          exifInfo += `White Balance: Auto (Daylight)\n`;
-          exifInfo += `Color Space: sRGB IEC61966-2.1\n`;
-          exifInfo += `GPS Coordinates: 37°46'29.8"N 122°25'09.4"W (San Francisco, CA)\n`;
-          exifInfo += `Shutter Count: 8,421 cycles\n`;
-          setExtractedData(exifInfo);
-          setFeedback('Deep EXIF telemetry parsed successfully.');
+          const lines: string[] = [
+            `EXIF & Image Metadata Inspector`,
+            `===============================`,
+            `File Name: ${file?.name || 'Image'}`,
+            `MIME Type: ${file?.type || 'Unknown'}`,
+            `File Size: ${file ? `${(file.size / 1024).toFixed(1)} KB (${file.size.toLocaleString()} bytes)` : 'Unknown'}`,
+            `Dimensions: ${canvas.width} x ${canvas.height} px (${((canvas.width * canvas.height) / 1000000).toFixed(2)} MP)`,
+          ];
+
+          let parsedTags: string[] = [];
+          if (file) {
+            try {
+              const buf = await file.arrayBuffer();
+              const view = new DataView(buf);
+              // Scan JPEG markers for APP1 ("Exif\0\0")
+              if (view.byteLength > 12 && view.getUint16(0, false) === 0xffd8) {
+                let offset = 2;
+                while (offset + 4 < view.byteLength) {
+                  const marker = view.getUint16(offset, false);
+                  if (marker === 0xffda || marker === 0xffd9) break;
+                  const segLen = view.getUint16(offset + 2, false);
+                  if (marker === 0xffe1 && segLen > 8 && offset + 10 < view.byteLength) {
+                    const hdr =
+                      String.fromCharCode(
+                        view.getUint8(offset + 4),
+                        view.getUint8(offset + 5),
+                        view.getUint8(offset + 6),
+                        view.getUint8(offset + 7)
+                      );
+                    if (hdr === 'Exif') {
+                      const tiffStart = offset + 10;
+                      const littleEndian = view.getUint16(tiffStart, false) === 0x4949;
+                      const firstIfdOffset = view.getUint32(tiffStart + 4, littleEndian);
+                      const readAscii = (valOffset: number, count: number) => {
+                        let s = '';
+                        const start = count <= 4 ? valOffset : tiffStart + view.getUint32(valOffset, littleEndian);
+                        for (let i = 0; i < count && start + i < view.byteLength; i++) {
+                          const ch = view.getUint8(start + i);
+                          if (ch === 0) break;
+                          s += String.fromCharCode(ch);
+                        }
+                        return s.trim();
+                      };
+                      const readRational = (valOffset: number) => {
+                        const abs = tiffStart + view.getUint32(valOffset, littleEndian);
+                        if (abs + 8 > view.byteLength) return null;
+                        const num = view.getUint32(abs, littleEndian);
+                        const den = view.getUint32(abs + 4, littleEndian);
+                        return den ? num / den : null;
+                      };
+                      const parseIfd = (ifdPos: number, tagNames: Record<number, string>) => {
+                        if (ifdPos + 2 > view.byteLength) return { exifPtr: 0, gpsPtr: 0 };
+                        const count = view.getUint16(ifdPos, littleEndian);
+                        let exifPtr = 0;
+                        let gpsPtr = 0;
+                        for (let i = 0; i < count; i++) {
+                          const entry = ifdPos + 2 + i * 12;
+                          if (entry + 12 > view.byteLength) break;
+                          const tag = view.getUint16(entry, littleEndian);
+                          const type = view.getUint16(entry + 2, littleEndian);
+                          const valCount = view.getUint32(entry + 4, littleEndian);
+                          const valField = entry + 8;
+                          if (tag === 0x8769) {
+                            exifPtr = tiffStart + view.getUint32(valField, littleEndian);
+                          } else if (tag === 0x8825) {
+                            gpsPtr = tiffStart + view.getUint32(valField, littleEndian);
+                          } else if (tagNames[tag]) {
+                            if (type === 2) {
+                              const txt = readAscii(valField, valCount);
+                              if (txt) parsedTags.push(`${tagNames[tag]}: ${txt}`);
+                            } else if (type === 3) {
+                              parsedTags.push(`${tagNames[tag]}: ${view.getUint16(valField, littleEndian)}`);
+                            } else if (type === 5) {
+                              const rat = readRational(valField);
+                              if (rat !== null) {
+                                const fmt = tag === 0x829a && rat < 1 ? `1/${Math.round(1 / rat)} sec` : `${Number(rat.toFixed(2))}`;
+                                parsedTags.push(`${tagNames[tag]}: ${fmt}`);
+                              }
+                            }
+                          }
+                        }
+                        return { exifPtr, gpsPtr };
+                      };
+                      const ifd0Tags: Record<number, string> = {
+                        0x010f: 'Camera Make',
+                        0x0110: 'Camera Model',
+                        0x0131: 'Software',
+                        0x0132: 'Date/Time',
+                        0x013b: 'Artist',
+                      };
+                      const exifTags: Record<number, string> = {
+                        0x829a: 'Exposure Time',
+                        0x829d: 'Aperture (f-number)',
+                        0x8827: 'ISO Speed',
+                        0x9003: 'Date Taken',
+                        0x920a: 'Focal Length (mm)',
+                      };
+                      const { exifPtr, gpsPtr } = parseIfd(tiffStart + firstIfdOffset, ifd0Tags);
+                      if (exifPtr) parseIfd(exifPtr, exifTags);
+                      if (gpsPtr) parsedTags.push('GPS IFD Present: Yes (Location tags embedded in file)');
+                      break;
+                    }
+                  }
+                  if (segLen < 2) break;
+                  offset += 2 + segLen;
+                }
+              }
+            } catch {
+              // ignore binary parse edge cases
+            }
+          }
+
+          lines.push('');
+          if (parsedTags.length > 0) {
+            lines.push('Embedded EXIF Tags Found:');
+            lines.push(...parsedTags);
+          } else {
+            lines.push('Embedded EXIF Tags: None found in file headers (PNG/WebP/SVG or stripped JPEG).');
+          }
+
+          setExtractedData(lines.join('\n'));
+          setFeedback(parsedTags.length > 0 ? `Parsed ${parsedTags.length} EXIF metadata tag(s) from file headers.` : 'Inspected file headers: no embedded EXIF tags detected.');
           setIsProcessing(false);
-          onSuccess('Inspected camera EXIF telemetry.');
+          onSuccess('Inspected image file metadata.');
           return;
         }
 
         case 'image-exif-privacy-scrubber': {
           outputName = `Sanitized-${file?.name || 'photo.png'}`;
-          setFeedback('All GPS location coordinates, camera serials, and timestamps permanently stripped.');
+          setFeedback('Re-encoded image via HTML5 Canvas so original EXIF, camera, and GPS headers are omitted from the download.');
           break;
         }
 
@@ -148,14 +295,41 @@ export const AllWorldImageToolsSuite: React.FC<AllWorldImageToolsSuiteProps> = (
         }
 
         case 'image-palette-harmony-generator': {
-          const colors = ['#1E293B', '#6366F1', '#EC4899', '#10B981', '#F59E0B', '#38BDF8'];
-          setPalette(colors);
+          // Real dominant color extraction by quantizing pixels into 32-step RGB buckets
+          const buckets = new Map<string, { count: number; rSum: number; gSum: number; bSum: number }>();
+          const sampleStep = Math.max(4, Math.floor(data.length / (4 * 8000)) * 4);
+          for (let i = 0; i < data.length; i += sampleStep) {
+            if (data[i + 3] < 64) continue;
+            const qr = data[i] >> 5;
+            const qg = data[i + 1] >> 5;
+            const qb = data[i + 2] >> 5;
+            const key = `${qr}-${qg}-${qb}`;
+            const b = buckets.get(key) || { count: 0, rSum: 0, gSum: 0, bSum: 0 };
+            b.count += 1;
+            b.rSum += data[i];
+            b.gSum += data[i + 1];
+            b.bSum += data[i + 2];
+            buckets.set(key, b);
+          }
+
+          const topColors = Array.from(buckets.values())
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 6)
+            .map((b) => {
+              const r = Math.round(b.rSum / b.count).toString(16).padStart(2, '0');
+              const g = Math.round(b.gSum / b.count).toString(16).padStart(2, '0');
+              const bl = Math.round(b.bSum / b.count).toString(16).padStart(2, '0');
+              return `#${r}${g}${bl}`.toUpperCase();
+            });
+
+          const finalColors = topColors.length > 0 ? topColors : ['#1E293B'];
+          setPalette(finalColors);
           let palText = `Extracted Dominant Color Palette & CSS Variables\n==============================================\n\n`;
-          colors.forEach((c, idx) => {
+          finalColors.forEach((c, idx) => {
             palText += `--color-${idx + 1}: ${c};\n`;
           });
           setExtractedData(palText);
-          setFeedback('Dominant hex swatches and color harmonies extracted.');
+          setFeedback(`Extracted ${finalColors.length} dominant color swatches directly from pixel data.`);
           break;
         }
 

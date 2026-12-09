@@ -173,6 +173,7 @@ export const ToolsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       'split-pdf': 'pdf-split',
       'resize-image': 'image-resizer',
       'compress-image': 'image-compressor',
+      'conv-fuel-economy-mpg-liters-100km': 'convert-fuel-economy-mpg-l100km',
     };
     if (aliasMap[cleanSlug]) {
       const target = aliasMap[cleanSlug];

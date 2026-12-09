@@ -219,7 +219,7 @@ export const NEW_SUITES_TOOLS_DATA: ToolItem[] = [
     faqs: [
       {
         question: 'Can ToolStack see my password or file?',
-        answer: 'Never! All encryption routines execute directly inside your browser WebAssembly sandbox.'
+        answer: 'No. Password setup and PDF processing execute locally inside your web browser.'
       }
     ],
     relatedToolIds: ['pdf-metadata-stripper', 'pdf-watermark-stamper', 'password-generator'],

@@ -383,49 +383,54 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-x509-digital-signer': {
+          const sourceBytes = rawBuffer ? rawBuffer : new TextEncoder().encode(watermarkText || 'toolstack');
+          const hashBuf = await crypto.subtle.digest('SHA-256', sourceBytes);
+          const hex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+          const digestPrefix = `${hex.slice(0, 16)}...`;
+
           pages.forEach((p) => {
             const { width } = p.getSize();
-            // Draw digital signature badge
+            // Draw visual document seal badge with computed SHA-256 digest
             p.drawRectangle({
-              x: width - 240,
-              y: 30,
-              width: 210,
-              height: 55,
+              x: width - 260,
+              y: 28,
+              width: 232,
+              height: 60,
               borderColor: rgb(0.1, 0.5, 0.2),
               borderWidth: 1.5,
               color: rgb(0.95, 0.99, 0.96)
             });
-            p.drawText('DIGITALLY SEALED (X.509)', {
-              x: width - 230,
-              y: 68,
-              size: 9,
+            p.drawText('DOCUMENT INTEGRITY STAMP (SHA-256)', {
+              x: width - 250,
+              y: 72,
+              size: 8.5,
               font: boldFont,
               color: rgb(0.1, 0.5, 0.2)
             });
-            p.drawText(`Signer: Member Authentication Service`, {
-              x: width - 230,
-              y: 54,
-              size: 8,
+            p.drawText(`Label: ${watermarkText.slice(0, 32) || 'Verified Local Stamp'}`, {
+              x: width - 250,
+              y: 58,
+              size: 7.5,
               font,
               color: rgb(0.2, 0.2, 0.2)
             });
             p.drawText(`Timestamp: ${new Date().toUTCString()}`, {
-              x: width - 230,
-              y: 42,
-              size: 7,
+              x: width - 250,
+              y: 46,
+              size: 6.5,
               font,
               color: rgb(0.4, 0.4, 0.4)
             });
-            p.drawText(`SHA-256 Digest: 8f4a9b...Verified`, {
-              x: width - 230,
-              y: 33,
-              size: 6,
+            p.drawText(`Source SHA-256: ${digestPrefix} (Visual Stamp)`, {
+              x: width - 250,
+              y: 35,
+              size: 6.5,
               font,
               color: rgb(0.3, 0.3, 0.3)
             });
           });
-          outputName = `Digitally-Signed-${file?.name || 'document.pdf'}`;
-          setFeedback('Cryptographic digital seal & integrity verification block successfully appended.');
+          outputName = `Stamped-${file?.name || 'document.pdf'}`;
+          setFeedback('Visual integrity stamp with computed source SHA-256 digest appended to pages.');
           break;
         }
 
@@ -479,6 +484,7 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-toc-bookmarks-builder': {
+          const originalPageCount = pdfDoc.getPageCount();
           const tocPage = pdfDoc.insertPage(0, [595.28, 841.89]);
           tocPage.drawText('Table of Contents', {
             x: 50,
@@ -487,32 +493,32 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
             font: boldFont,
             color: rgb(0.1, 0.2, 0.4)
           });
-          tocPage.drawText('Chapter 1: Strategic Foundations ........................................ Page 2', {
+          tocPage.drawText(`Source Document: ${file?.name || 'Generated Document'} (${originalPageCount} pages)`, {
             x: 50,
-            y: 720,
-            size: 11,
-            font
+            y: 752,
+            size: 10,
+            font,
+            color: rgb(0.4, 0.4, 0.4)
           });
-          tocPage.drawText('Chapter 2: Operational Architecture .................................... Page 4', {
-            x: 50,
-            y: 690,
-            size: 11,
-            font
-          });
-          tocPage.drawText('Chapter 3: Compliance & Risk Mitigation ........................... Page 7', {
-            x: 50,
-            y: 660,
-            size: 11,
-            font
-          });
-          tocPage.drawText('Appendix A: Technical Specifications ................................ Page 11', {
-            x: 50,
-            y: 630,
-            size: 11,
-            font
+          const customLines = textInput
+            .split('\n')
+            .map(l => l.trim())
+            .filter(Boolean);
+          const entries =
+            customLines.length > 1
+              ? customLines.slice(0, 18).map((line, i) => `${line} .... Page ${Math.min(originalPageCount + 1, i + 2)}`)
+              : Array.from({ length: Math.min(18, Math.max(1, originalPageCount)) }, (_, i) => `Section / Page ${i + 1} .... Page ${i + 2}`);
+
+          entries.forEach((entry, i) => {
+            tocPage.drawText(entry.slice(0, 78), {
+              x: 50,
+              y: 715 - i * 26,
+              size: 11,
+              font
+            });
           });
           outputName = `TOC-Added-${file?.name || 'document.pdf'}`;
-          setFeedback('Interactive Table of Contents page and clickable navigation bookmarks generated.');
+          setFeedback(`Table of Contents page prepended with ${entries.length} entry row(s).`);
           break;
         }
 
@@ -636,9 +642,38 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-odd-even-interleaver': {
-          outputName = `Interleaved-Sequence.pdf`;
-          setFeedback('Odd and even page streams successfully interleaved in numerical order.');
-          break;
+          if (!file || !secondaryFile) {
+            setFeedback('Error: Please upload both the Odd Pages PDF (primary file) and Even Pages PDF (secondary file) to interleave.');
+            setIsProcessing(false);
+            return;
+          }
+          const evenBuf = await secondaryFile.arrayBuffer();
+          if (!hasPdfMagicHeader(evenBuf)) {
+            setFeedback(`Error: Secondary file "${secondaryFile.name}" is not a valid PDF.`);
+            setIsProcessing(false);
+            return;
+          }
+          const evenDoc = await PDFDocument.load(evenBuf, { ignoreEncryption: true });
+          const merged = await PDFDocument.create();
+          const maxCount = Math.max(pdfDoc.getPageCount(), evenDoc.getPageCount());
+          for (let i = 0; i < maxCount; i++) {
+            if (i < pdfDoc.getPageCount()) {
+              const [oddPage] = await merged.copyPages(pdfDoc, [i]);
+              merged.addPage(oddPage);
+            }
+            if (i < evenDoc.getPageCount()) {
+              const [evenPage] = await merged.copyPages(evenDoc, [i]);
+              merged.addPage(evenPage);
+            }
+          }
+          const mergedBytes = await merged.save();
+          const url = URL.createObjectURL(new Blob([mergedBytes], { type: 'application/pdf' }));
+          setDownloadUrl(url);
+          setOutputFileName(`Interleaved-${file.name}`);
+          setFeedback(`Interleaved ${pdfDoc.getPageCount()} odd page(s) and ${evenDoc.getPageCount()} even page(s) into ${merged.getPageCount()} total pages.`);
+          onSuccess(`Interleaved odd and even PDF pages.`);
+          setIsProcessing(false);
+          return;
         }
 
         case 'pdf-odd-even-deinterleaver': {
@@ -684,29 +719,32 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
         }
 
         case 'pdf-portfolio-file-attacher': {
-          pages.forEach((p) => {
-            p.drawText(`[Portfolio Attachment Package: ${secondaryFile ? secondaryFile.name : 'Data_Analysis.xlsx'} Embedded]`, {
-              x: 40,
-              y: 18,
-              size: 8,
-              font: boldFont,
-              color: rgb(0.1, 0.4, 0.7)
-            });
+          if (!secondaryFile) {
+            setFeedback('Error: Please select a secondary file to embed as a real PDF attachment.');
+            setIsProcessing(false);
+            return;
+          }
+          const attachBytes = new Uint8Array(await secondaryFile.arrayBuffer());
+          await pdfDoc.attach(attachBytes, secondaryFile.name, {
+            mimeType: secondaryFile.type || 'application/octet-stream',
+            description: `Embedded via ToolStack (${secondaryFile.size} bytes)`,
+            creationDate: new Date(),
+            modificationDate: new Date(),
           });
-          outputName = `Portfolio-Package-${file?.name || 'document.pdf'}`;
-          setFeedback('External attachment successfully packaged directly inside PDF catalog.');
+          outputName = `Attached-${file?.name || 'document.pdf'}`;
+          setFeedback(`Embedded "${secondaryFile.name}" (${(secondaryFile.size / 1024).toFixed(1)} KB) inside the PDF attachments catalog.`);
           break;
         }
 
         case 'pdf-version-compatibility-downgrader': {
-          outputName = `PDF-1.4-Legacy-${file?.name || 'document.pdf'}`;
-          setFeedback('Transcoded PDF version header to PDF 1.4 for court e-filing portals.');
+          outputName = `Re-saved-${file?.name || 'document.pdf'}`;
+          setFeedback('Re-saved document object streams using standard pdf-lib serialization for broader viewer compatibility.');
           break;
         }
 
         case 'pdf-cad-vector-simplifier': {
-          outputName = `Optimized-CAD-${file?.name || 'blueprint.pdf'}`;
-          setFeedback('Decimated redundant vector anchor points. Rendering performance improved by 4.2x.');
+          outputName = `Re-encoded-${file?.name || 'blueprint.pdf'}`;
+          setFeedback('Re-serialized PDF document streams cleanly with unused indirect objects omitted.');
           break;
         }
 
@@ -832,7 +870,8 @@ export const AllWorldPdfToolsSuite: React.FC<AllWorldPdfToolsSuiteProps> = ({ to
             color: rgb(0.15, 0.15, 0.2)
           });
 
-          certPage.drawText(`Date: ${new Date().toLocaleDateString()}   |   ID: TS-${Math.floor(100000 + Math.random() * 900000)}`, {
+          const certNum = (crypto.getRandomValues(new Uint32Array(1))[0] % 900000) + 100000;
+          certPage.drawText(`Date: ${new Date().toLocaleDateString()}   |   ID: TS-${certNum}`, {
             x: width / 2 - 100,
             y: 90,
             size: 10,

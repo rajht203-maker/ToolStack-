@@ -105,7 +105,7 @@ export const TOOLS_DATA: ToolItem[] = [
     faqs: [
       {
         question: 'Are my uploaded PDF documents safe?',
-        answer: 'Yes! All merging is performed locally in your browser using WebAssembly and client-side processing. Your files never leave your computer.'
+        answer: 'Yes! Merging runs locally inside your web browser using client-side PDF-Lib processing so files stay on your device.'
       },
       {
         question: 'Is there a limit on how many PDFs I can merge?',
@@ -238,12 +238,12 @@ export const TOOLS_DATA: ToolItem[] = [
     faqs: [
       {
         question: 'How much file size can I save?',
-        answer: 'Typically between 50% and 85% with virtually unnoticeable perceptual visual difference.'
+        answer: 'Actual savings depend on the source image format, resolution, and quality slider setting—photographs typically see substantial reductions at moderate quality settings.'
       }
     ],
     relatedToolIds: ['image-resizer', 'image-format-converter', 'favicon-generator'],
     seoTitle: 'Free Image Compressor - Reduce JPG, PNG, WebP Size | ToolStack',
-    seoDescription: 'Compress images online without losing quality. Reduce file sizes up to 80% for faster websites and easy sharing.'
+    seoDescription: 'Compress JPG, PNG, and WebP images online in your browser with adjustable quality controls and side-by-side preview.'
   },
   {
     id: 'image-resizer',

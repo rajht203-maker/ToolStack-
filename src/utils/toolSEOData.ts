@@ -150,19 +150,29 @@ export function generateToolFAQs(tool: ToolItem): Array<{ question: string; answ
     };
   } else {
     specificFaq = {
-      question: `What makes ${tool.name} on ToolStack different from other online services?`,
-      answer: `Unlike most online tools, ${tool.name} executes entirely inside your browser. No files, calculations, or sensitive inputs are ever uploaded to cloud servers.`
+      question: `What makes ${tool.name} on ToolStack convenient?`,
+      answer:
+        tool.category === 'ai'
+          ? `${tool.name} runs directly in your browser workspace and sends only the prompt you submit to generate output with no software setup.`
+          : ['dns-lookup', 'ssl-checker', 'http-headers'].includes(tool.id)
+          ? `${tool.name} performs live public DNS/TLS/HTTP inspection for the target hostname or URL you enter right inside your browser tab.`
+          : `${tool.name} executes inside your browser using client-side APIs so your inputs do not need to be uploaded to file storage.`
     };
   }
 
   return [
     {
       question: `Is ${tool.name} completely free to use?`,
-      answer: `Yes, ${tool.name} is 100% free with unlimited usage, zero subscriptions, no hidden watermarks, and no sign-up required.`
+      answer: `Yes, ${tool.name} is free to use with zero subscriptions, no hidden watermarks, and no mandatory sign-up for public access.`
     },
     {
-      question: `Are my files and sensitive data safe when using ${tool.name}?`,
-      answer: `Yes, absolutely. ${tool.name} operates with a strict privacy-first architecture where all computation occurs locally on your machine. Your data never touches remote servers.`
+      question: `How does ${tool.name} handle my files and inputs?`,
+      answer:
+        tool.category === 'ai'
+          ? `${tool.name} transmits only the prompt text you submit over HTTPS to our generation API and does not save submitted files or prompts to a public database.`
+          : ['dns-lookup', 'ssl-checker', 'http-headers'].includes(tool.id)
+          ? `${tool.name} queries public DNS, SSL certificate, or HTTP header records solely for the domain or URL you inspect.`
+          : `${tool.name} processes your documents and text inputs locally inside browser memory without uploading files to external servers.`
     },
     specificFaq
   ];
@@ -281,12 +291,12 @@ export function getRelatedCategoryTools(tool: ToolItem, allTools: ToolItem[]): T
  * Complete SEO package for any tool
  */
 export function getCompleteToolSEO(tool: ToolItem, allTools: ToolItem[], origin: string = getSiteOrigin()): ToolSEOContent {
-  const canonicalUrl = `${origin}/${tool.slug}`;
+  const canonicalUrl = `${origin}/${tool.category === 'calculator' ? 'calculators' : 'tools'}/${tool.slug}`;
   const title = generateToolTitle(tool.name);
   const description = generateToolDescription(tool);
   const explanation = generateToolExplanation(tool);
   const howToUse = generateToolHowToUse(tool);
-  const faqs = generateToolFAQs(tool);
+  const faqs = (tool.faqs && tool.faqs.length > 0) ? tool.faqs : generateToolFAQs(tool);
   const relatedTools = getRelatedCategoryTools(tool, allTools);
   const structuredData = generateToolStructuredData(tool, canonicalUrl, faqs, origin);
 

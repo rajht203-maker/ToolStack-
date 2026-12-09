@@ -19,7 +19,7 @@ export default defineConfig(() => {
           short_name: 'ToolStack',
           description: 'All-in-one free online tools platform with 1,000+ utilities including PDF & image suites, developer tools, calculators, and converters.',
           theme_color: '#4f46e5',
-          background_color: '#0f172a',
+          background_color: '#ffffff',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -88,6 +88,25 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      chunkSizeWarningLimit: 1200,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('firebase')) return 'vendor-firebase';
+            if (id.includes('lucide-react')) return 'vendor-icons';
+            if (id.includes('pdf-lib') || id.includes('jszip') || id.includes('@pdfsmaller')) {
+              return 'vendor-pdf';
+            }
+            if (id.includes('react-router') || id.includes('react-dom') || id.includes('/react/')) {
+              return 'vendor-react';
+            }
+            return undefined;
+          },
+        },
       },
     },
     server: {

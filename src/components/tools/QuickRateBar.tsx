@@ -30,6 +30,7 @@ export const QuickRateBar: React.FC<QuickRateBarProps> = ({
   const [optionalNote, setOptionalNote] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [hasSubmitted, setHasSubmitted] = useState<boolean>(false);
+  const [syncedRemote, setSyncedRemote] = useState<boolean>(true);
   const [showNoteInput, setShowNoteInput] = useState<boolean>(false);
   const [noteSent, setNoteSent] = useState<boolean>(false);
 
@@ -75,7 +76,7 @@ export const QuickRateBar: React.FC<QuickRateBarProps> = ({
     }
 
     try {
-      await submitToolFeedback({
+      const result = await submitToolFeedback({
         toolId: tool.id,
         toolName: tool.name,
         rating: stars,
@@ -84,8 +85,10 @@ export const QuickRateBar: React.FC<QuickRateBarProps> = ({
         userName: 'Anonymous Member',
         userEmail: ''
       });
+      setSyncedRemote(result.syncedRemote);
     } catch (err) {
       console.warn('Quick rating offline fallback recorded:', err);
+      setSyncedRemote(false);
     } finally {
       setIsSubmitting(false);
     }
@@ -128,7 +131,7 @@ export const QuickRateBar: React.FC<QuickRateBarProps> = ({
       : optionalNote.trim();
 
     try {
-      await submitToolFeedback({
+      const result = await submitToolFeedback({
         toolId: tool.id,
         toolName: tool.name,
         rating: userRating || 5,
@@ -137,6 +140,7 @@ export const QuickRateBar: React.FC<QuickRateBarProps> = ({
         userName: 'Anonymous Member',
         userEmail: ''
       });
+      setSyncedRemote(result.syncedRemote);
       setNoteSent(true);
       setOptionalNote('');
       setTimeout(() => {
@@ -145,6 +149,7 @@ export const QuickRateBar: React.FC<QuickRateBarProps> = ({
       }, 3500);
     } catch (err) {
       console.warn('Note submission recorded in fallback:', err);
+      setSyncedRemote(false);
       setNoteSent(true);
     } finally {
       setIsSubmitting(false);
@@ -176,9 +181,9 @@ export const QuickRateBar: React.FC<QuickRateBarProps> = ({
               {hasSubmitted ? 'Thanks for rating!' : 'How was your experience?'}
             </span>
             {hasSubmitted && userRating && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black ${syncedRemote ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300'}`}>
                 <CheckCircle2 className="w-3 h-3" />
-                Rated {userRating}/5
+                {syncedRemote ? `Rated ${userRating}/5` : `Rated ${userRating}/5 (local)`}
               </span>
             )}
           </div>
@@ -286,8 +291,8 @@ export const QuickRateBar: React.FC<QuickRateBarProps> = ({
             <span>Send</span>
           </button>
           {noteSent && (
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 animate-in fade-in">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Sent!
+            <span className={`text-xs font-bold flex items-center gap-1 animate-in fade-in ${syncedRemote ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+              <CheckCircle2 className="w-3.5 h-3.5" /> {syncedRemote ? 'Sent!' : 'Noted locally (sync unavailable)'}
             </span>
           )}
         </form>

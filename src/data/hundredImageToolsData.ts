@@ -39,17 +39,17 @@ export const HUNDRED_IMAGE_TOOLS_DATA: ToolItem[] = [
     slug: 'image-png-to-webp-converter',
     name: 'PNG to WebP High-Compression Converter',
     category: 'image',
-    description: 'Convert bulky PNG images into modern, next-gen WebP format with alpha transparency and up to 80% file size reduction.',
+    description: 'Convert PNG images into modern WebP format with alpha transparency and efficient web compression.',
     icon: 'FileCode',
     tags: ['png to webp', 'convert png to webp', 'compress to webp', 'next-gen image', 'webp converter'],
     popular: true,
     trending: true,
     badge: 'Popular',
     howToUse: ['Upload PNG image.', 'Adjust WebP quality slider (recommended 85% for crisp visuals).', 'Download compressed .webp file.'],
-    faqs: [{ question: 'Does WebP support transparent backgrounds?', answer: 'Yes! WebP provides full 8-bit alpha channel transparency while cutting file sizes drastically.' }],
+    faqs: [{ question: 'Does WebP support transparent backgrounds?', answer: 'Yes! WebP supports alpha channel transparency alongside modern compression.' }],
     relatedToolIds: ['image-webp-to-png-converter', 'image-file-size-target-compressor', 'image-bulk-batch-resizer'],
     seoTitle: 'PNG to WebP Converter Free Online - Next-Gen Image Compression',
-    seoDescription: 'Convert PNG images to WebP format online with transparency support. Reduce image file sizes by up to 80% for faster websites.'
+    seoDescription: 'Convert PNG images to WebP format online with transparency support for faster-loading web graphics.'
   },
   {
     id: 'image-webp-to-png-converter',

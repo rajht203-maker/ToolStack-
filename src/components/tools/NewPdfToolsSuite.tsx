@@ -1067,7 +1067,7 @@ export const NewPdfToolsSuite: React.FC<NewPdfToolsSuiteProps> = ({ tool, onSucc
                           <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold px-1.5 py-0.2 rounded">Recommended</span>
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Highest military-grade encryption standard. Compatible with all modern viewers.
+                          Modern AES-256 encryption standard supported by current PDF readers.
                         </p>
                       </div>
                     </label>

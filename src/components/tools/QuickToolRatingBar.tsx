@@ -13,6 +13,7 @@ export const QuickToolRatingBar: React.FC<QuickToolRatingBarProps> = ({ tool }) 
   const [hoverScore, setHoverScore] = useState<number | null>(null);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<boolean>(false);
+  const [syncedRemote, setSyncedRemote] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const QUICK_TAGS = [
@@ -27,7 +28,7 @@ export const QuickToolRatingBar: React.FC<QuickToolRatingBarProps> = ({ tool }) 
     setIsSaving(true);
 
     try {
-      await submitToolFeedback({
+      const result = await submitToolFeedback({
         toolId: tool.id,
         toolName: tool.name,
         rating: stars,
@@ -38,6 +39,7 @@ export const QuickToolRatingBar: React.FC<QuickToolRatingBarProps> = ({ tool }) 
         userName: 'Quick Rater'
       });
 
+      setSyncedRemote(result.syncedRemote);
       setSubmitted(true);
 
       if (stars >= 4) {
@@ -53,7 +55,7 @@ export const QuickToolRatingBar: React.FC<QuickToolRatingBarProps> = ({ tool }) 
       }
     } catch (err) {
       console.warn('Quick rating save error:', err);
-      // Still show friendly local confirmation
+      setSyncedRemote(false);
       setSubmitted(true);
     } finally {
       setIsSaving(false);
@@ -97,14 +99,16 @@ export const QuickToolRatingBar: React.FC<QuickToolRatingBarProps> = ({ tool }) 
           <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5 justify-center sm:justify-start">
             <span>How was your experience with {tool.name}?</span>
             {submitted && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Saved!
+              <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${syncedRemote ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                <CheckCircle2 className="w-3.5 h-3.5" /> {syncedRemote ? 'Saved!' : 'Saved locally (sync unavailable)'}
               </span>
             )}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {submitted 
-              ? 'Thank you! Your 1-click rating helps us keep this tool free & fast.' 
+              ? syncedRemote
+                ? 'Thank you! Your rating has been saved.'
+                : 'Rating noted locally; remote sync was unavailable.'
               : '1-click instant rating (no login or form required):'}
           </p>
         </div>

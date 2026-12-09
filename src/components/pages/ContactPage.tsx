@@ -83,7 +83,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onGoHome }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 transition-colors py-8 sm:py-12">
+    <div className="min-h-screen bg-transparent dark:bg-slate-950 text-slate-800 dark:text-slate-200 transition-colors py-8 sm:py-12">
       <SEOHead config={seoConfig} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">

@@ -45,7 +45,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 transition-colors py-8 sm:py-12">
+    <div className="min-h-screen bg-transparent dark:bg-slate-950 text-slate-800 dark:text-slate-200 transition-colors py-8 sm:py-12">
       <SEOHead config={seoConfig} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -133,7 +133,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
               Too many online utility websites bury simple tasks behind slow upload queues, confusing download buttons, file-count limits, and unnecessary account walls.
             </p>
             <p>
-              Modern web browsers support WebAssembly, Web Workers, Web Cryptography, and hardware-accelerated Canvas—making it practical to handle document, image, developer, and math workflows right in the browser tab.
+              Modern web browsers support PDF-Lib, Web Workers, Web Cryptography, and hardware-accelerated Canvas—making it practical to handle document, image, developer, and math workflows right in the browser tab.
             </p>
             <p>
               <strong>ToolStack</strong> brings together tools across document editing, image processing, developer formatting, math calculations, unit conversions, plus optional server-assisted AI and live network diagnostics—all organized into one clean workspace.
@@ -150,19 +150,19 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onGoHome, onOpenContact })
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span><strong>WebAssembly &amp; PDF-Lib:</strong> In-memory PDF compiling and raster manipulation</span>
+              <span><strong>PDF-Lib &amp; PDF.js Workers:</strong> In-memory PDF assembly and page rendering</span>
             </div>
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span><strong>HTML5 Canvas API:</strong> High-DPI bicubic image resampling &amp; filtering</span>
+              <span><strong>HTML5 Canvas API:</strong> High-DPI image resizing &amp; filtering</span>
             </div>
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span><strong>Web Cryptography API (CSPRNG):</strong> Hardware-grade password &amp; hash generation</span>
+              <span><strong>Web Cryptography API (CSPRNG):</strong> Browser-native password &amp; hash generation</span>
             </div>
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span><strong>PWA Offline Service Worker:</strong> Full functionality with zero active internet</span>
+              <span><strong>Client-Side Web App:</strong> Instant execution without mandatory accounts</span>
             </div>
           </div>
         </section>

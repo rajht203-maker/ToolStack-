@@ -1,40 +1,53 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { ToolsProvider, useTools } from './context/ToolsContext';
-import { FloatingFeedbackButton } from './components/feedback/FloatingFeedbackButton';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
 import { Footer } from './components/layout/Footer';
 import { HomePage } from './components/home/HomePage';
 import { ToolView } from './components/tools/ToolView';
+import { ToolWorkspaceErrorBoundary } from './components/tools/ToolWorkspaceErrorBoundary';
 import { NotFoundPage } from './components/common/NotFoundPage';
 import { SEOHead } from './components/seo/SEOHead';
 import { SearchModal } from './components/common/SearchModal';
-import { FavoritesDrawer } from './components/common/FavoritesDrawer';
-import { AuthModal } from './components/common/AuthModal';
-import { KeyboardCheatSheetModal } from './components/common/KeyboardCheatSheetModal';
-import { CustomThemeModal } from './components/common/CustomThemeModal';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
-import { AdminPanel } from './components/admin/AdminPanel';
-import { UserProfileModal } from './components/user/UserProfileModal';
-import { PrivacyPolicyPage } from './components/legal/PrivacyPolicyPage';
-import { AboutPage } from './components/pages/AboutPage';
-import { ContactPage } from './components/pages/ContactPage';
-import { TermsPage } from './components/pages/TermsPage';
-import { DisclaimerPage } from './components/pages/DisclaimerPage';
-import { BlogListPage } from './components/blog/BlogListPage';
-import { BlogPostPage } from './components/blog/BlogPostPage';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
-import { getToolBySlug, TOOLS_DATA, CATEGORIES } from './data/toolsData';
+import { CATEGORIES } from './data/toolsData';
 import { getHomeSEOConfig, getCategorySEOConfig, getAdminSEOConfig, getPrivacyPolicySEOConfig } from './utils/seoConfig';
 import { ToolItem } from './types';
 import { recordToolClick } from './utils/toolAnalytics';
-import { Sparkles, Shield, Lock, X, ArrowLeft, LogIn } from 'lucide-react';
-import { PersonalDashboardModal } from './components/dashboard/PersonalDashboardModal';
+import { lazyWithRetry } from './utils/lazyWithRetry';
+import { Sparkles, Lock, X, ArrowLeft, LogIn } from 'lucide-react';
 import { GuestLoginPrompt } from './components/common/GuestLoginPrompt';
+import { CookieConsentBanner } from './components/common/CookieConsentBanner';
+
+// Lazy-load secondary pages and heavy modals with automatic retry
+const AdminPanel = lazyWithRetry(() => import('./components/admin/AdminPanel').then(m => ({ default: m.AdminPanel })));
+const PrivacyPolicyPage = lazyWithRetry(() => import('./components/legal/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
+const AboutPage = lazyWithRetry(() => import('./components/pages/AboutPage').then(m => ({ default: m.AboutPage })));
+const ContactPage = lazyWithRetry(() => import('./components/pages/ContactPage').then(m => ({ default: m.ContactPage })));
+const TermsPage = lazyWithRetry(() => import('./components/pages/TermsPage').then(m => ({ default: m.TermsPage })));
+const DisclaimerPage = lazyWithRetry(() => import('./components/pages/DisclaimerPage').then(m => ({ default: m.DisclaimerPage })));
+const BlogListPage = lazyWithRetry(() => import('./components/blog/BlogListPage').then(m => ({ default: m.BlogListPage })));
+const BlogPostPage = lazyWithRetry(() => import('./components/blog/BlogPostPage').then(m => ({ default: m.BlogPostPage })));
+const PersonalDashboardModal = lazyWithRetry(() => import('./components/dashboard/PersonalDashboardModal').then(m => ({ default: m.PersonalDashboardModal })));
+const UserProfileModal = lazyWithRetry(() => import('./components/user/UserProfileModal').then(m => ({ default: m.UserProfileModal })));
+const FavoritesDrawer = lazyWithRetry(() => import('./components/common/FavoritesDrawer').then(m => ({ default: m.FavoritesDrawer })));
+const AuthModal = lazyWithRetry(() => import('./components/common/AuthModal').then(m => ({ default: m.AuthModal })));
+const KeyboardCheatSheetModal = lazyWithRetry(() => import('./components/common/KeyboardCheatSheetModal').then(m => ({ default: m.KeyboardCheatSheetModal })));
+const CustomThemeModal = lazyWithRetry(() => import('./components/common/CustomThemeModal').then(m => ({ default: m.CustomThemeModal })));
+const FloatingFeedbackButton = lazyWithRetry(() => import('./components/feedback/FloatingFeedbackButton').then(m => ({ default: m.FloatingFeedbackButton })));
+
+const PageLoadingFallback = () => (
+  <div className="max-w-5xl mx-auto px-4 py-12 space-y-5 animate-pulse" aria-busy="true" aria-label="Loading page">
+    <div className="h-7 w-64 rounded-xl bg-slate-200/80 dark:bg-slate-800" />
+    <div className="h-4 w-96 max-w-full rounded-lg bg-slate-200/70 dark:bg-slate-800/80" />
+    <div className="h-64 w-full rounded-2xl bg-white/80 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800" />
+  </div>
+);
 
 function AppContent() {
   const navigate = useNavigate();
@@ -71,9 +84,7 @@ function AppContent() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('toolstack_dark_mode');
-      if (saved !== null) return saved === 'true';
-      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+      return localStorage.getItem('toolstack_theme_preference') === 'dark';
     }
     return false;
   });
@@ -96,11 +107,16 @@ function AppContent() {
     } else {
       document.documentElement.classList.remove('dark');
     }
-    localStorage.setItem('toolstack_dark_mode', darkMode.toString());
   }, [darkMode]);
 
   const toggleDarkMode = () => {
-    setDarkMode(prev => !prev);
+    setDarkMode(prev => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('toolstack_theme_preference', next ? 'dark' : 'light');
+      }
+      return next;
+    });
   };
 
   // Helper to detect repository base path when hosted on GitHub Pages (e.g. /my-repo)
@@ -538,27 +554,39 @@ function AppContent() {
     navigate('/admin');
   }, [navigate]);
 
-  const handleSelectTool = useCallback((tool: ToolItem) => {
-    recordToolClick(tool.id);
-    setActiveTool(tool);
-    setNotFoundSlug(null);
+  const clearSecondaryViews = useCallback(() => {
     setAdminPanelOpen(false);
     setPrivacyPolicyOpen(false);
-    navigate(`/${tool.slug}`);
-  }, [navigate]);
+    setAboutOpen(false);
+    setContactOpen(false);
+    setTermsOpen(false);
+    setDisclaimerOpen(false);
+    setBlogListOpen(false);
+    setActiveBlogSlug(null);
+    setDashboardOpen(false);
+    setIsAdsTxt(false);
+  }, []);
+
+  const handleSelectTool = useCallback((tool: ToolItem) => {
+    recordToolClick(tool.id);
+    clearSecondaryViews();
+    setActiveTool(tool);
+    setNotFoundSlug(null);
+    const canonicalPath = tool.category === 'calculator' ? `/calculators/${tool.slug}` : `/tools/${tool.slug}`;
+    navigate(canonicalPath);
+  }, [clearSecondaryViews, navigate]);
 
   const handleSelectCategory = useCallback((catId: string | null) => {
+    clearSecondaryViews();
     setSelectedCategory(catId);
     setActiveTool(null);
     setNotFoundSlug(null);
-    setAdminPanelOpen(false);
-    setPrivacyPolicyOpen(false);
     if (catId) {
       navigate(`/category/${catId}`);
     } else {
       navigate('/');
     }
-  }, [navigate]);
+  }, [clearSecondaryViews, navigate]);
 
   // Global Keyboard Shortcuts (Cmd+K or Ctrl+K for search, ? for cheat sheet, Esc to close)
   useEffect(() => {
@@ -627,12 +655,15 @@ function AppContent() {
         return;
       }
 
-      // Escape key closes open modals
+      // Escape key closes open modals and mobile drawer
       if (e.key === 'Escape') {
         setCheatSheetOpen(false);
         setSearchModalOpen(false);
         setFavoritesDrawerOpen(false);
         setAuthModalOpen(false);
+        setUserProfileModalOpen(false);
+        setDashboardOpen(false);
+        setMobileSidebarOpen(false);
         closeThemeModal();
       }
     };
@@ -649,9 +680,16 @@ function AppContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 font-sans transition-colors">
-        {/* Dynamic SEO & Structured Data Head (for Home, Category & Admin views) */}
-        {!activeTool && !notFoundSlug && <SEOHead config={activeSEOConfig} />}
+    <div className="min-h-screen flex flex-col toolstack-app-bg dark:bg-slate-950 text-[#0F172A] dark:text-slate-100 font-sans transition-colors">
+        {/* Dynamic SEO & Structured Data Head (for Home, Category, Privacy Policy & Admin views only) */}
+        {!activeTool &&
+          !notFoundSlug &&
+          !aboutOpen &&
+          !contactOpen &&
+          !termsOpen &&
+          !disclaimerOpen &&
+          !blogListOpen &&
+          !activeBlogSlug && <SEOHead config={activeSEOConfig} />}
 
         {/* Top Announcement Banner (hidden on mobile to preserve above-the-fold viewport) */}
         {showBanner && (
@@ -731,57 +769,85 @@ function AppContent() {
                 </div>
               ) : aboutOpen ? (
                 <div key="about-page" className="w-full animate-in fade-in duration-200">
-                  <AboutPage
-                    onGoHome={handleGoHome}
-                    onOpenContact={handleOpenContact}
-                  />
+                  <ToolWorkspaceErrorBoundary contextLabel="About Page" resetKey="about" onBackHome={handleGoHome}>
+                    <Suspense fallback={<PageLoadingFallback />}>
+                      <AboutPage
+                        onGoHome={handleGoHome}
+                        onOpenContact={handleOpenContact}
+                      />
+                    </Suspense>
+                  </ToolWorkspaceErrorBoundary>
                 </div>
               ) : contactOpen ? (
                 <div key="contact-page" className="w-full animate-in fade-in duration-200">
-                  <ContactPage
-                    onGoHome={handleGoHome}
-                  />
+                  <ToolWorkspaceErrorBoundary contextLabel="Contact Page" resetKey="contact" onBackHome={handleGoHome}>
+                    <Suspense fallback={<PageLoadingFallback />}>
+                      <ContactPage
+                        onGoHome={handleGoHome}
+                      />
+                    </Suspense>
+                  </ToolWorkspaceErrorBoundary>
                 </div>
               ) : termsOpen ? (
                 <div key="terms-page" className="w-full animate-in fade-in duration-200">
-                  <TermsPage
-                    onGoHome={handleGoHome}
-                    onOpenContact={handleOpenContact}
-                  />
+                  <ToolWorkspaceErrorBoundary contextLabel="Terms Page" resetKey="terms" onBackHome={handleGoHome}>
+                    <Suspense fallback={<PageLoadingFallback />}>
+                      <TermsPage
+                        onGoHome={handleGoHome}
+                        onOpenContact={handleOpenContact}
+                      />
+                    </Suspense>
+                  </ToolWorkspaceErrorBoundary>
                 </div>
               ) : disclaimerOpen ? (
                 <div key="disclaimer-page" className="w-full animate-in fade-in duration-200">
-                  <DisclaimerPage
-                    onGoHome={handleGoHome}
-                  />
+                  <ToolWorkspaceErrorBoundary contextLabel="Disclaimer Page" resetKey="disclaimer" onBackHome={handleGoHome}>
+                    <Suspense fallback={<PageLoadingFallback />}>
+                      <DisclaimerPage
+                        onGoHome={handleGoHome}
+                      />
+                    </Suspense>
+                  </ToolWorkspaceErrorBoundary>
                 </div>
               ) : activeBlogSlug ? (
                 <div key={`blog-${activeBlogSlug}`} className="w-full animate-in fade-in duration-200">
-                  <BlogPostPage
-                    slug={activeBlogSlug}
-                    onGoHome={handleGoHome}
-                    onGoToBlogList={handleOpenBlog}
-                    onSelectArticle={(slug) => navigate(`/blog/${slug}`)}
-                    onSelectTool={handleSelectTool}
-                  />
+                  <ToolWorkspaceErrorBoundary contextLabel="Blog Article" resetKey={activeBlogSlug} onBackHome={handleGoHome}>
+                    <Suspense fallback={<PageLoadingFallback />}>
+                      <BlogPostPage
+                        slug={activeBlogSlug}
+                        onGoHome={handleGoHome}
+                        onGoToBlogList={handleOpenBlog}
+                        onSelectArticle={(slug) => navigate(`/blog/${slug}`)}
+                        onSelectTool={handleSelectTool}
+                      />
+                    </Suspense>
+                  </ToolWorkspaceErrorBoundary>
                 </div>
               ) : blogListOpen ? (
                 <div key="blog-list" className="w-full animate-in fade-in duration-200">
-                  <BlogListPage
-                    onGoHome={handleGoHome}
-                    onSelectArticle={(slug) => navigate(`/blog/${slug}`)}
-                  />
+                  <ToolWorkspaceErrorBoundary contextLabel="Blog" resetKey="blog-list" onBackHome={handleGoHome}>
+                    <Suspense fallback={<PageLoadingFallback />}>
+                      <BlogListPage
+                        onGoHome={handleGoHome}
+                        onSelectArticle={(slug) => navigate(`/blog/${slug}`)}
+                      />
+                    </Suspense>
+                  </ToolWorkspaceErrorBoundary>
                 </div>
               ) : privacyPolicyOpen ? (
                 <div
                   key="privacy-policy"
                   className="w-full animate-in fade-in duration-200"
                 >
-                  <PrivacyPolicyPage
-                    onGoHome={handleGoHome}
-                    onSelectCategory={handleSelectCategory}
-                    onOpenContact={handleOpenContact}
-                  />
+                  <ToolWorkspaceErrorBoundary contextLabel="Privacy Policy" resetKey="privacy" onBackHome={handleGoHome}>
+                    <Suspense fallback={<PageLoadingFallback />}>
+                      <PrivacyPolicyPage
+                        onGoHome={handleGoHome}
+                        onSelectCategory={handleSelectCategory}
+                        onOpenContact={handleOpenContact}
+                      />
+                    </Suspense>
+                  </ToolWorkspaceErrorBoundary>
                 </div>
               ) : adminPanelOpen ? (
                 authLoading ? (
@@ -794,10 +860,14 @@ function AppContent() {
                     key="admin-panel"
                     className="w-full animate-admin-fade-in"
                   >
-                    <AdminPanel
-                      onClose={handleGoHome}
-                      onSelectTool={handleSelectTool}
-                    />
+                    <ToolWorkspaceErrorBoundary contextLabel="Admin Panel" resetKey="admin" onBackHome={handleGoHome}>
+                      <Suspense fallback={<PageLoadingFallback />}>
+                        <AdminPanel
+                          onClose={handleGoHome}
+                          onSelectTool={handleSelectTool}
+                        />
+                      </Suspense>
+                    </ToolWorkspaceErrorBoundary>
                   </div>
                 ) : (
                   <div
@@ -913,58 +983,87 @@ function AppContent() {
           onSelectTool={handleSelectTool}
         />
 
-        <FavoritesDrawer
-          isOpen={favoritesDrawerOpen}
-          onClose={() => setFavoritesDrawerOpen(false)}
-          onSelectTool={handleSelectTool}
-        />
+        {favoritesDrawerOpen && (
+          <Suspense fallback={null}>
+            <FavoritesDrawer
+              isOpen={favoritesDrawerOpen}
+              onClose={() => setFavoritesDrawerOpen(false)}
+              onSelectTool={handleSelectTool}
+            />
+          </Suspense>
+        )}
 
-        <AuthModal
-          isOpen={authModalOpen}
-          onClose={() => setAuthModalOpen(false)}
-        />
+        {authModalOpen && (
+          <Suspense fallback={null}>
+            <AuthModal
+              isOpen={authModalOpen}
+              onClose={() => setAuthModalOpen(false)}
+            />
+          </Suspense>
+        )}
 
-        <UserProfileModal
-          isOpen={userProfileModalOpen}
-          onClose={() => setUserProfileModalOpen(false)}
-          onSelectTool={handleSelectTool}
-          onOpenAdmin={() => setAdminPanelOpen(true)}
-        />
+        {userProfileModalOpen && (
+          <Suspense fallback={null}>
+            <UserProfileModal
+              isOpen={userProfileModalOpen}
+              onClose={() => setUserProfileModalOpen(false)}
+              onSelectTool={handleSelectTool}
+              onOpenAdmin={() => setAdminPanelOpen(true)}
+            />
+          </Suspense>
+        )}
 
         {/* Personal Dashboard Hub & Cloud Stack Modal */}
-        <PersonalDashboardModal
-          isOpen={dashboardOpen}
-          onClose={() => setDashboardOpen(false)}
-          onSelectTool={handleSelectTool}
-          onOpenAuth={() => setAuthModalOpen(true)}
-        />
+        {dashboardOpen && (
+          <Suspense fallback={null}>
+            <PersonalDashboardModal
+              isOpen={dashboardOpen}
+              onClose={() => setDashboardOpen(false)}
+              onSelectTool={handleSelectTool}
+              onOpenAuth={() => setAuthModalOpen(true)}
+            />
+          </Suspense>
+        )}
 
         {/* Gentle Guest Login Cloud Sync Prompt */}
         <GuestLoginPrompt
           onOpenAuth={() => setAuthModalOpen(true)}
         />
 
-        <KeyboardCheatSheetModal
-          isOpen={cheatSheetOpen}
-          onClose={() => setCheatSheetOpen(false)}
-          onOpenSearch={() => {
-            setCheatSheetOpen(false);
-            setSearchModalOpen(true);
-          }}
-          onToggleDarkMode={toggleDarkMode}
-        />
+        {cheatSheetOpen && (
+          <Suspense fallback={null}>
+            <KeyboardCheatSheetModal
+              isOpen={cheatSheetOpen}
+              onClose={() => setCheatSheetOpen(false)}
+              onOpenSearch={() => {
+                setCheatSheetOpen(false);
+                setSearchModalOpen(true);
+              }}
+              onToggleDarkMode={toggleDarkMode}
+            />
+          </Suspense>
+        )}
 
         {/* Custom Tools Theme Designer Modal */}
-        <CustomThemeModal
-          isOpen={isThemeModalOpen}
-          onClose={closeThemeModal}
-        />
+        {isThemeModalOpen && (
+          <Suspense fallback={null}>
+            <CustomThemeModal
+              isOpen={isThemeModalOpen}
+              onClose={closeThemeModal}
+            />
+          </Suspense>
+        )}
 
         {/* Floating Tool Feedback & Bug Report Button (Bottom-Right) */}
-        <FloatingFeedbackButton currentTool={activeTool} />
+        <Suspense fallback={null}>
+          <FloatingFeedbackButton currentTool={activeTool} />
+        </Suspense>
 
         {/* Real-time Offline Connectivity Status */}
         <OfflineIndicator />
+
+        {/* Cookie & Privacy Consent Banner */}
+        <CookieConsentBanner onOpenPrivacyPolicy={handleOpenPrivacyPolicy} />
       </div>
   );
 }

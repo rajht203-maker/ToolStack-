@@ -150,9 +150,9 @@ export const TEXT_DEV_CALC_CONTENT: Record<string, TopToolContent> = {
     ],
     faqs: [
       { question: 'Does this previewer support GFM tables?', answer: 'Yes. Full GitHub Flavored Markdown table syntax with column alignment (|:---|---:|) is supported.' },
-      { question: 'Can I paste HTML directly into the Markdown editor?', answer: 'Yes. Standard inline HTML tags like <kbd>, <details>, and <img> render natively alongside Markdown.' },
-      { question: 'Does it support syntax highlighting for code blocks?', answer: 'Yes. Code blocks with language specifiers (```typescript, ```python) render with syntax color coding.' },
-      { question: 'Is my draft saved if I accidentally close the tab?', answer: 'Yes. Your active draft is automatically preserved in your browser local storage.' }
+      { question: 'Does it render raw untrusted HTML?', answer: 'For security (XSS safety), raw HTML tags are sanitized or escaped during live preview while supporting standard Markdown formatting.' },
+      { question: 'Does it support formatting for code blocks?', answer: 'Yes. Code blocks render cleanly alongside headings, lists, blockquotes, and inline code.' },
+      { question: 'Can I copy or export the preview output?', answer: 'Yes. You can copy the Markdown source or formatted output to your clipboard at any time.' }
     ],
     proTips: [
       'Use Markdown tables to present feature comparisons and API parameter documentation cleanly.',
@@ -610,7 +610,7 @@ export const TEXT_DEV_CALC_CONTENT: Record<string, TopToolContent> = {
 
   'password-generator': {
     targetAudience: 'Crucial for every internet user, cybersecurity specialist, IT administrator, and privacy-conscious professional.',
-    inDepthOverview: 'Strong Password Generator creates cryptographically uncrackable passwords and passphrases using hardware-level random entropy. Weak, reused passwords are the root cause of over 80% of corporate data breaches and personal credential-stuffing hacks. ToolStack harnesses the browser Web Cryptography API (crypto.getRandomValues) to generate passwords up to 64 characters long with customizable symbol rules, phonetic readability, and real-time crack-time estimations.',
+    inDepthOverview: 'Strong Password Generator creates high-entropy passwords and passphrases directly in your browser using hardware-backed random values. Reused or predictable passwords are a common cause of account compromise. ToolStack uses the browser Web Cryptography API (crypto.getRandomValues) to generate passwords up to 64 characters long with customizable character sets and entropy bit estimates.',
     stepByStepGuide: [
       'Select your desired password length (16+ characters recommended for high security).',
       'Toggle character options: uppercase letters, lowercase letters, numbers, and symbols (!@#$%^&*).',
@@ -631,7 +631,7 @@ export const TEXT_DEV_CALC_CONTENT: Record<string, TopToolContent> = {
     faqs: [
       { question: 'How is this password generator different from regular random functions?', answer: 'Standard Math.random() is predictable and unsafe for security. ToolStack uses crypto.getRandomValues(), which pulls true entropy from hardware.' },
       { question: 'Can ToolStack see or record the passwords I generate?', answer: 'Never. The code executes entirely inside your browser memory; zero network requests are made.' },
-      { question: 'What is a secure password length in 2026?', answer: 'A minimum of 16 characters with mixed uppercase, lowercase, numbers, and symbols provides over 95 bits of entropy, taking supercomputers trillions of years to brute-force.' },
+      { question: 'What is a practical password length?', answer: 'Using 16 or more random characters across mixed uppercase, lowercase, numbers, and symbols provides strong entropy suitable for sensitive accounts.' },
       { question: 'Should I memorize these complex passwords?', answer: 'No. Memorize one master passphrase for a reputable password manager (like Bitwarden, 1Password, or Apple Keychain), and let it store unique complex passwords for every site.' }
     ],
     proTips: [

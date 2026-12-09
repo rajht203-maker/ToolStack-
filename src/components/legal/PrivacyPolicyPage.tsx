@@ -32,7 +32,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome, 
   const publisherId = 'ca-pub-9951412841260181';
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 transition-colors py-8 sm:py-12">
+    <div className="min-h-screen bg-transparent dark:bg-slate-950 text-slate-800 dark:text-slate-200 transition-colors py-8 sm:py-12">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Navigation Breadcrumb */}
@@ -115,7 +115,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome, 
                 Local File &amp; Document Execution
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                PDFs, images, code, and local documents are processed inside your browser via WebAssembly, Web Crypto, and HTML5 Canvas without persistent file storage on our servers.
+                PDFs, images, code, and local documents are processed inside your browser via PDF-Lib, Web Crypto, and HTML5 Canvas without persistent file storage on our servers.
               </p>
             </div>
           </div>
@@ -173,7 +173,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome, 
               <span>1. Introduction &amp; Service Scope</span>
             </a>
             <a href="#section-2" className="text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1.5">
-              <span>2. 100% Client-Side Privacy Architecture</span>
+              <span>2. Browser-First &amp; Server-Assisted Architecture</span>
             </a>
             <a href="#section-3" className="text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1.5">
               <span>3. Information We Collect &amp; Store</span>
@@ -408,7 +408,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome, 
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-slate-600 dark:text-slate-400">
                   <tr>
                     <td className="py-2.5 pr-4 font-semibold text-slate-800 dark:text-slate-200">Essential / Functional</td>
-                    <td className="py-2.5 pr-4">Stores dark/light mode preference (<code>toolstack_theme</code>) and favorite tool shortcuts.</td>
+                    <td className="py-2.5 pr-4">Stores dark/light mode preference (<code>toolstack_theme</code>), consent status (<code>toolstack_cookie_consent</code>), and favorite tool shortcuts.</td>
                     <td className="py-2.5 pr-4">Persistent (LocalStorage)</td>
                     <td className="py-2.5">First-party (ToolStack)</td>
                   </tr>
@@ -420,7 +420,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome, 
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-4 font-semibold text-slate-800 dark:text-slate-200">Advertising</td>
-                    <td className="py-2.5 pr-4">Google AdSense (<code>_gads</code>, <code>IDE</code>) for ad delivery, reporting, and spam prevention.</td>
+                    <td className="py-2.5 pr-4">Google AdSense (<code>_gads</code>, <code>IDE</code>) for ad delivery, reporting, and spam prevention. Selecting &quot;Essential Only&quot; enables non-personalized ads.</td>
                     <td className="py-2.5 pr-4">13 months max</td>
                     <td className="py-2.5">Google AdSense</td>
                   </tr>
@@ -428,9 +428,18 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onGoHome, 
               </table>
             </div>
 
-            <p className="text-xs pt-2">
-              <strong>Disabling Cookies in Your Browser:</strong> You have the option to accept or decline cookies. Most web browsers automatically accept cookies, but you can modify your browser settings to decline cookies if you prefer. Note that disabling cookies may affect certain customized features such as saving your dark mode settings or keeping you signed in.
-            </p>
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <p>
+                <strong>Managing Cookie Consent:</strong> You can update your consent choice at any time using the Cookie Settings control or your browser cookie settings.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('toolstack_open_cookie_settings'))}
+                className="px-3.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold hover:bg-indigo-100 transition-colors cursor-pointer"
+              >
+                Open Cookie Settings
+              </button>
+            </div>
           </section>
 
           {/* Section 6 */}

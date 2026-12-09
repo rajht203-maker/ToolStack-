@@ -11,18 +11,18 @@ export interface TopToolContent {
 export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
   'pdf-merge': {
     targetAudience: 'Designed for attorneys, accountants, students, job candidates, and office teams who regularly compile multi-document packets.',
-    inDepthOverview: 'PDF Merge provides seamless, bank-grade document combination directly within your web browser. Rather than uploading sensitive contracts or personal financial statements to remote third-party servers, ToolStack executes the complete merging algorithm locally via client-side WebAssembly and PDF-Lib. You can freely arrange page hierarchies, stitch disparate reports together, and export an unbroken, publication-ready PDF in seconds with zero loss of vector fonts or vector illustrations.',
+    inDepthOverview: 'PDF Merge combines multiple PDF documents cleanly directly inside your web browser. Rather than uploading contracts or personal financial statements to third-party servers, ToolStack executes the merging workflow locally in JavaScript using PDF-Lib. You can arrange document order, stitch reports together, and export a consolidated PDF while keeping embedded fonts and vector shapes intact.',
     stepByStepGuide: [
-      'Select or drag and drop two or more PDF files into the secure merge interface.',
-      'Reorder documents into your preferred sequencing by dragging cards or using position controls.',
+      'Select or drag and drop two or more PDF files into the merge interface.',
+      'Reorder documents into your preferred sequence by dragging cards or using position controls.',
       'Verify that all attachments and cover sheets appear in the proper order.',
-      'Click "Merge PDFs" to initiate client-side concatenation without server transfer.',
-      'Save the merged master document directly to your local storage device.'
+      'Click "Merge PDFs" to initiate local client-side concatenation without file uploads.',
+      'Save the merged document directly to your local device storage.'
     ],
     keyBenefits: [
-      { title: 'Zero Server Exposure', description: 'Documents never leave your workstation or mobile browser, guaranteeing GDPR and HIPAA confidentiality compliance.' },
-      { title: 'Vector Geometry Retention', description: 'Embedded fonts, vector line art, page bookmarks, and digital hyperlinks remain crisp and fully preserved.' },
-      { title: 'Unlimited File Aggregation', description: 'Combine dozens of pages or disparate PDFs without arbitrary paywalls, watermarks, or subscription limits.' }
+      { title: 'Browser-Local Processing', description: 'Documents are merged in browser memory without transmitting uploaded PDFs to ToolStack servers.' },
+      { title: 'Vector Geometry Retention', description: 'Embedded fonts, vector line art, and page structures are copied cleanly into the consolidated document.' },
+      { title: 'Watermark-Free Aggregation', description: 'Combine multiple multi-page PDFs directly in your browser without added watermarks or per-file fees.' }
     ],
     useCases: [
       { title: 'Legal & Contract Briefs', description: 'Assemble cover letters, main agreements, addendums, and countersigned schedules into one unified packet.' },
@@ -30,10 +30,10 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
       { title: 'Financial Invoicing & Tax Filings', description: 'Merge monthly receipts, balance sheets, and tax declarations into an orderly archival file.' }
     ],
     faqs: [
-      { question: 'Is my confidential PDF uploaded to any ToolStack server?', answer: 'No. The entire merging procedure is performed using client-side WebAssembly within your browser memory. Your files are never transmitted across the network.' },
-      { question: 'Does merging compress or degrade image and text clarity?', answer: 'No. The merger performs object stream stitching without re-encoding existing vector fonts or raster photography, ensuring exact visual parity.' },
+      { question: 'Is my confidential PDF uploaded to any ToolStack server?', answer: 'No. The merging procedure runs locally inside your browser memory using client-side JavaScript (PDF-Lib). Your files are not uploaded to remote servers.' },
+      { question: 'Does merging compress or degrade image and text clarity?', answer: 'PDF Merge copies existing PDF page objects directly rather than rasterizing text or vector artwork.' },
       { question: 'Can I reorder individual pages or just whole documents?', answer: 'You can sort whole documents in this tool, or combine it with our PDF Page Reorder tool for granular single-page manipulation.' },
-      { question: 'Is there a limit on how many PDF files I can combine?', answer: 'There are no artificial software caps. Processing depends only on your local device memory capacity.' }
+      { question: 'Is there a limit on how many PDF files I can combine?', answer: 'ToolStack imposes no fixed file-count cap; practical limits depend on your browser and available device RAM.' }
     ],
     proTips: [
       'Ensure all input PDFs are not password-protected before merging, or use our Unlock PDF tool first.',
@@ -75,7 +75,7 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
 
   'pdf-compress': {
     targetAudience: 'Essential for students submitting college portals, job seekers uploading resumes to ATS systems, and professionals emailing attachments.',
-    inDepthOverview: 'PDF Compress eliminates file size bloat while safeguarding legible typography and visual clarity. Government web portals, job application boards, and corporate mail exchange servers frequently enforce strict 2MB or 5MB attachment limits. ToolStack analyzes embedded bitmap images, strips redundant metadata tags, and optimizes internal stream structures to shed up to 80% of excess file weight.',
+    inDepthOverview: 'PDF Compress helps shrink oversized PDF files to meet strict email attachment or portal limits directly in your browser. Government portals, application systems, and mail servers commonly enforce 2MB or 5MB caps. ToolStack optimizes document structure and re-encodes raster pages when needed to bring down file size while keeping content readable.',
     stepByStepGuide: [
       'Drag your oversized PDF document into the compression staging area.',
       'Choose Target Size mode (select KB or MB and enter your limit, e.g. 500 KB or 2 MB) or pick a preset optimization level.',
@@ -85,8 +85,8 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
     ],
     keyBenefits: [
       { title: 'Custom KB & MB Target Sizing', description: 'Select exact KB or MB file limits (e.g. 200KB, 500KB, 1MB, 2MB, 5MB) required by strict portals.' },
-      { title: 'Overcomes Strict Upload Limits', description: 'Easily drops 20MB scanned documents below 2MB or 5MB email and portal constraints.' },
-      { title: 'Intelligent Font Subsetting', description: 'Discards unreferenced font tables and redundant metadata while retaining crisp readability.' },
+      { title: 'Helps Meet Portal Upload Limits', description: 'Adjust compression settings toward 2MB or 5MB limits commonly required by email and portal forms.' },
+      { title: 'Intelligent Object Stream Cleanup', description: 'Uses stream compression and optional raster optimization to trim unused bytes without server uploads.' },
       { title: 'Private & Secure', description: 'Never uploads sensitive tax paperwork, pay stubs, or resumes to public cloud servers.' }
     ],
     useCases: [
@@ -96,7 +96,7 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
     ],
     faqs: [
       { question: 'Can I choose between KB and MB for target PDF compression?', answer: 'Yes! ToolStack allows you to toggle between KB and MB, enter custom target limits (e.g. 200 KB, 1 MB, 2 MB), or use 1-click preset sizes.' },
-      { question: 'How much file size reduction can I expect?', answer: 'Scanned image-heavy documents routinely achieve 50% to 80% reduction, while text-only PDFs usually compress by 15% to 40%.' },
+      { question: 'How much file size reduction can I expect?', answer: 'Savings depend heavily on what is inside the PDF: image-heavy scans often shrink significantly when re-sampled, whereas compact text-only PDFs see smaller reductions.' },
       { question: 'Will my text become blurry or unreadable?', answer: 'No. Text characters are stored as vector glyphs and remain razor-sharp at any zoom level.' },
       { question: 'Can I compress a password-protected PDF?', answer: 'You must remove the password first using our Unlock PDF tool before compressing.' },
       { question: 'Is there a file size upload limit on ToolStack?', answer: 'Because all processing happens on your device, you can process files as large as your device RAM supports.' }
@@ -173,7 +173,7 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
 
   'pdf-protect-password': {
     targetAudience: 'Designed for human resources, payroll managers, healthcare professionals, and legal counselors transmitting sensitive confidential records.',
-    inDepthOverview: 'PDF Protect applies military-grade AES-128 or AES-256 encryption to your PDF documents right inside your browser. By assigning an owner or user password, you prevent unauthorized parties from opening, viewing, printing, or copying text from your proprietary paperwork. Because the cryptographic keys are computed locally via WebCrypto, your unencrypted documents and secret passwords are never seen by any remote server.',
+    inDepthOverview: 'PDF Protect applies standard password encryption parameters to your PDF documents right inside your browser. By assigning an owner or user password, you help prevent unauthorized parties from opening, printing, or copying text from sensitive files. Passwords and document bytes remain in browser memory.',
     stepByStepGuide: [
       'Select the PDF file that requires password protection.',
       'Enter a strong, memorable master password in the security field.',
@@ -182,7 +182,7 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
       'Download your secured PDF and share it safely across public networks or email.'
     ],
     keyBenefits: [
-      { title: 'Military-Grade Encryption', description: 'Uses robust cryptographic standards compatible with Adobe Acrobat and all standard PDF readers.' },
+      { title: 'Standard PDF Security', description: 'Uses password protection compatible with standard desktop and mobile PDF viewers.' },
       { title: 'Zero Password Leakage', description: 'Passwords are processed purely in local browser memory and never logged or stored remotely.' },
       { title: 'Granular Permissions', description: 'Restrict viewing, printing, or content copying according to your security posture.' }
     ],
@@ -354,9 +354,9 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
     ],
     faqs: [
       { question: 'Can I compress images to specific KB or MB sizes?', answer: 'Yes! ToolStack features a dedicated Target Size mode where you can select KB or MB, enter any target number (or pick 1-click presets like 100 KB or 200 KB), and the tool automatically optimizes the file to stay under that limit.' },
-      { question: 'What compression format gives the highest space savings?', answer: 'WebP format generally delivers 25% to 35% smaller file sizes than standard JPEG at equivalent visual quality.' },
+      { question: 'What compression format gives the highest space savings?', answer: 'WebP format generally delivers smaller file sizes than standard JPEG at equivalent visual quality.' },
       { question: 'Can I compress multiple images at the same time?', answer: 'Yes. You can upload batches of images and compress them simultaneously with consistent settings.' },
-      { question: 'Are my private photos uploaded to ToolStack servers?', answer: 'Never. Canvas and WebAssembly compress every image right on your computer or smartphone.' },
+      { question: 'Are my private photos uploaded to ToolStack servers?', answer: 'Never. HTML5 Canvas compresses every image right inside your browser on your computer or smartphone.' },
       { question: 'Does compression strip EXIF GPS location data?', answer: 'Yes. Stripping camera metadata enhances privacy and shaves extra kilobytes from every image.' }
     ],
     proTips: [
@@ -504,7 +504,7 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
       'Test scan directly from your screen, then download in high-resolution PNG or SVG.'
     ],
     keyBenefits: [
-      { title: 'Higher Scan Conversion Rates', description: 'Branded QR codes earn up to 40% higher scan rates due to greater user trust.' },
+      { title: 'Improved Brand Recognition', description: 'Adding a centered logo clearly identifies your organization to users before they scan.' },
       { title: 'Level H Reed-Solomon Protection', description: 'Reserves 30% data recovery capacity specifically for central logo embedding.' },
       { title: 'Instant Vector & Raster Export', description: 'Get both high-resolution PNG for digital use and clean SVG for merchandise printing.' }
     ],
@@ -527,7 +527,7 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
 
   'svg-optimizer': {
     targetAudience: 'Built for frontend engineers, UI/UX designers, icon designers, and SVG animation specialists.',
-    inDepthOverview: 'SVG Optimizer & Cleaner removes redundant metadata, XML namespaces, hidden editor layers, and unneeded precision decimals from vector SVG files. Graphic editors like Adobe Illustrator, Figma, and Inkscape routinely export SVGs packed with hundreds of lines of editor metadata, comments, and empty groups. ToolStack strips this bloat, shrinking SVG code by up to 65% for instant page rendering and clean DOM inlining.',
+    inDepthOverview: 'SVG Optimizer & Cleaner removes redundant metadata, XML namespaces, hidden editor layers, and unnecessary whitespace from vector SVG files. Graphic editors like Adobe Illustrator, Figma, and Inkscape routinely export SVGs containing editor metadata and comments. ToolStack strips that markup bloat cleanly in your browser for lighter DOM embedding.',
     stepByStepGuide: [
       'Paste your raw SVG code or drag an .svg file into the editor pane.',
       'Toggle cleanup optimizations (remove metadata, remove comments, clean unused IDs, round coordinates).',
@@ -535,7 +535,7 @@ export const PDF_IMAGE_CONTENT: Record<string, TopToolContent> = {
       'Copy the streamlined inline SVG code with one click, or download the optimized .svg file.'
     ],
     keyBenefits: [
-      { title: 'Slashes DOM Payload Size', description: 'Shrinks inline SVG weights by 30% to 65% for faster React, Vue, and HTML component rendering.' },
+      { title: 'Lighter DOM Payload Size', description: 'Strips redundant comments, editor metadata, and extra markup for cleaner React, Vue, and HTML components.' },
       { title: 'Sanitizes Unsafe Code', description: 'Strips dangerous scripts and unwanted XML attributes for enhanced web security.' },
       { title: 'Decimal Precision Tuning', description: 'Rounds excessive coordinate precision (e.g. 14.3984124 to 14.4) without visible distortion.' }
     ],

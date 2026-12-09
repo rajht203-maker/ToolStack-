@@ -144,7 +144,7 @@ export const ARTICLES_BATCH_2: BlogArticle[] = [
     relatedToolSlugs: ['image-format-converter', 'image-compressor', 'svg-optimizer', 'image-resizer', 'favicon-generator'],
     faqs: [
       { question: 'Why does my logo look blurry when saved as JPG?', answer: 'JPEG lossy compression clusters nearby pixels into 8x8 blocks, creating visible noise and fuzzy halos around high-contrast edges. Always use SVG or PNG for logos.' },
-      { question: 'Do all modern browsers support WebP in 2026?', answer: 'Yes. Chrome, Safari (iOS and macOS), Firefox, Edge, and Android browsers have supported WebP for years, reaching over 97% global adoption.' },
+      { question: 'Do all modern browsers support WebP in 2026?', answer: 'Yes. Chrome, Safari (iOS and macOS), Firefox, Edge, and Android browsers all natively support WebP rendering.' },
       { question: 'Can SVG files contain malicious code?', answer: 'Because SVG is XML-based, it can theoretically embed <script> tags. Always use our SVG Optimizer to sanitize untrusted vector files before publishing.' },
       { question: 'What is the best format for social media sharing cards (og:image)?', answer: 'Use high-resolution PNG or JPG at 1200x630 pixels. Social platform scrapers like Facebook and LinkedIn prefer JPG/PNG over WebP.' }
     ],
@@ -197,7 +197,7 @@ export const ARTICLES_BATCH_2: BlogArticle[] = [
           '1. Open the ToolStack PDF Merge in Microsoft Edge, Chrome, or Firefox.',
           '2. Drag all your PDF files from File Explorer directly into the browser window.',
           '3. Drag thumbnail cards horizontally to arrange the files into the desired reading sequence.',
-          '4. Click "Merge PDFs". The client-side WebAssembly engine concatenates the files locally in seconds.',
+          '4. Click "Merge PDFs". ToolStack combines the files inside your browser using PDF-Lib.',
           '5. Save the combined master PDF directly into your Documents folder.'
         ]
       },
@@ -266,16 +266,16 @@ export const ARTICLES_BATCH_2: BlogArticle[] = [
       { id: 'faqs', title: 'Frequently Asked Questions' }
     ],
     introduction: [
-      'Despite the rise of biometrics and FIDO2 passkeys, passwords remain the primary digital key securing our bank accounts, corporate servers, personal email archives, and cloud backups. Unfortunately, human psychology is fundamentally ill-suited for generating random cryptographic secrets. We naturally gravitate toward memorable patterns: children\'s birthdays, pet names, favorite sports teams, and simple character substitutions like "P@ssw0rd123".',
-      'In an era where modern consumer GPU clusters can compute billions of password hashes per second, weak or reused passwords are the root cause of over 80% of all data breaches. In this cybersecurity guide, we explore the mathematics of password entropy and how modern cryptographic generators protect your digital life.'
+      'Despite the growth of biometrics and FIDO2 passkeys, passwords still guard most email accounts, banking logins, and cloud workspaces. Human-chosen secrets frequently rely on predictable dates, dictionary words, or minor substitutions like "P@ssw0rd123", making them easy targets for dictionary attacks and credential stuffing.',
+      'In this cybersecurity guide, we explore the mathematics of password entropy and how modern cryptographic generators protect your digital life.'
     ],
     sections: [
       {
-        heading: 'The Grim State of Passwords in 2026',
-        subheading: 'Credential stuffing, automated dictionary attacks, and GPU rigs',
+        heading: 'The State of Passwords in 2026',
+        subheading: 'Credential stuffing and automated offline dictionary cracking',
         content: [
-          'Cybercriminals no longer guess passwords manually. They deploy automated credential stuffing bots that feed billions of leaked email-and-password combinations from historical breaches into banking and shopping portals around the clock.',
-          'Simultaneously, specialized password-cracking rigs equipped with multiple NVIDIA RTX GPUs can test over 100 billion NTLM or MD5 password hashes per second. An 8-character password consisting solely of lowercase letters can be brute-forced in less than 5 seconds.'
+          'Attackers rarely guess passwords manually. Automated credential stuffing scripts replay username-and-password pairs leaked in historical breaches across unrelated banking, shopping, and productivity sites.',
+          'At the same time, modern multi-GPU cracking clusters can evaluate billions of fast unsalted hash candidates per second. Short lowercase-only passwords cover only 26^8 (~209 billion) possibilities, leaving them vulnerable to offline cracking if a weak hash database leaks.'
         ]
       },
       {
@@ -285,17 +285,17 @@ export const ARTICLES_BATCH_2: BlogArticle[] = [
           'In computer science and cryptography, password strength is measured in bits of entropy (information theory introduced by Claude Shannon). Entropy quantifies how many guesses an attacker would have to make in the worst-case scenario to discover your secret.',
           'The formula for password entropy is: E = L * log2(R)',
           'Where L is password length, and R is the size of the character pool (e.g., 26 for lowercase, 52 for mixed case, 62 for alphanumeric, 95 for alphanumeric plus symbols).',
-          '• An 8-character lowercase password: 8 * log2(26) = ~37.6 bits of entropy (cracked in seconds).',
-          '• A 12-character alphanumeric password: 12 * log2(62) = ~71.4 bits of entropy (cracked in weeks).',
-          '• A 16-character full symbol password: 16 * log2(95) = ~105 bits of entropy (takes supercomputers millions of years to exhaust).'
+          '• An 8-character lowercase password: 8 * log2(26) ≈ 37.6 bits of entropy (vulnerable to rapid offline cracking).',
+          '• A 12-character alphanumeric password: 12 * log2(62) ≈ 71.4 bits of entropy.',
+          '• A 16-character full symbol password: 16 * log2(95) ≈ 105 bits of entropy (resists exhaustive offline brute-force search).'
         ]
       },
       {
         heading: 'How Cryptographic Password Generators Work (CSPRNG)',
-        subheading: 'Why Math.random() is dangerous and WebCrypto is secure',
+        subheading: 'Why Math.random() is unsuitable and WebCrypto is safer',
         content: [
-          'Many amateur password generator tools mistakenly use standard JavaScript Math.random(). Math.random() is a pseudo-random number generator (PRNG) that produces deterministic sequences seeded by predictable system clocks. If an attacker knows the algorithm and approximate generation time, future outputs can be predicted mathematically.',
-          'ToolStack Strong Password Generator strictly uses the browser Web Cryptography API: window.crypto.getRandomValues(). This is a Cryptographically Secure Pseudo-Random Number Generator (CSPRNG) that harvests true physical entropy from hardware sources (such as thermal sensor noise, mouse movements, and CPU interrupt timings) to ensure non-deterministic, unguessable randomness.'
+          'Simple pseudo-random helpers like JavaScript Math.random() are not designed for security and can exhibit predictable state transitions.',
+          'ToolStack Strong Password Generator strictly uses window.crypto.getRandomValues(), the browser Web Cryptography CSPRNG seeded by operating-system entropy, generating secrets directly inside local browser memory.'
         ]
       },
       {
@@ -412,7 +412,7 @@ export const ARTICLES_BATCH_2: BlogArticle[] = [
     faqs: [
       { question: 'Do QR codes generated on ToolStack ever expire?', answer: 'No. ToolStack produces direct, static QR codes with zero intermediary redirects. They function indefinitely for free.' },
       { question: 'Can I generate a QR code for my Wi-Fi network password?', answer: 'Yes. Select the Wi-Fi mode in our QR generator; guests can scan the code to connect automatically without typing passwords.' },
-      { question: 'What is a vCard QR code?', answer: 'A vCard QR code encodes your name, telephone, email, and company details so contacts can save your digital business card directly to their phone address book.' },
+      { question: 'What is a vCard QR code?', answer: 'A vCard QR code encodes your name, telephone number, job title, and website details so contacts can save a digital business card directly to their phone address book.' },
       { question: 'Can I put my logo in the center of a QR code?', answer: 'Yes. Use our QR Code Generator with Logo, which applies Level H error correction to guarantee seamless scanning.' }
     ],
     conclusion: [

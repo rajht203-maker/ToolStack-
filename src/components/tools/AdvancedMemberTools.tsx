@@ -72,7 +72,7 @@ export const AdvancedMemberTools: React.FC<AdvancedMemberToolsProps> = ({ tool, 
   // ----------------------------------------------------
   const [regPattern, setRegPattern] = useState('\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}\\b');
   const [regFlags, setRegFlags] = useState('g');
-  const [regTestStr, setRegTestStr] = useState('Contact support@toolstack.io or dev-team@company.org for assistance.');
+  const [regTestStr, setRegTestStr] = useState('Reach dev-team@example.org or alerts@example.com for status updates.');
 
   const regMatches = useMemo(() => {
     try {
@@ -94,19 +94,37 @@ export const AdvancedMemberTools: React.FC<AdvancedMemberToolsProps> = ({ tool, 
   const [jwtHeader, setJwtHeader] = useState('{\n  "alg": "HS256",\n  "typ": "JWT"\n}');
   const [jwtPayload, setJwtPayload] = useState('{\n  "sub": "user_2026_pro",\n  "name": "Dev Member",\n  "role": "admin",\n  "exp": 1799000000\n}');
   const [jwtSecret, setJwtSecret] = useState('super-secure-jwt-signing-secret');
+  const [generatedJwt, setGeneratedJwt] = useState('');
 
-  const generatedJwt = useMemo(() => {
-    try {
-      const b64 = (str: string) => btoa(unescape(encodeURIComponent(str))).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-      const h = b64(jwtHeader.trim());
-      const p = b64(jwtPayload.trim());
-      const unsigned = `${h}.${p}`;
-      // Simulated HMAC signature representation
-      const sig = b64(`${unsigned}.${jwtSecret}`).slice(0, 43);
-      return `${unsigned}.${sig}`;
-    } catch (e) {
-      return 'Invalid JSON payload structure';
-    }
+  useEffect(() => {
+    let active = true;
+    const signJwt = async () => {
+      try {
+        JSON.parse(jwtHeader);
+        JSON.parse(jwtPayload);
+        const enc = new TextEncoder();
+        const toB64Url = (bytes: Uint8Array) => {
+          let bin = '';
+          bytes.forEach(b => { bin += String.fromCharCode(b); });
+          return btoa(bin).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+        };
+        const unsigned = `${toB64Url(enc.encode(jwtHeader.trim()))}.${toB64Url(enc.encode(jwtPayload.trim()))}`;
+        const key = await crypto.subtle.importKey(
+          'raw',
+          enc.encode(jwtSecret),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['sign']
+        );
+        const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(unsigned));
+        const sig = toB64Url(new Uint8Array(sigBuf));
+        if (active) setGeneratedJwt(`${unsigned}.${sig}`);
+      } catch {
+        if (active) setGeneratedJwt('Invalid JSON payload structure');
+      }
+    };
+    signJwt();
+    return () => { active = false; };
   }, [jwtHeader, jwtPayload, jwtSecret]);
 
   // ----------------------------------------------------
@@ -916,7 +934,7 @@ add_header 'Access-Control-Allow-Credentials' '${corsCredentials ? 'true' : 'fal
           <div className="max-w-md mx-auto border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-md">
             <img src={socialImg} alt="Preview" width="448" height="176" className="w-full h-44 object-cover" />
             <div className="p-4 space-y-1">
-              <div className="text-[10px] text-slate-400 uppercase font-mono">toolstack.io</div>
+              <div className="text-[10px] text-slate-400 uppercase font-mono">toolstack-eosin.vercel.app</div>
               <div className="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">{socialTitle}</div>
               <p className="text-xs text-slate-500 line-clamp-2">{socialDesc}</p>
             </div>

@@ -10,11 +10,23 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
   app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
   app.use(express.json({ limit: '1mb' }));
 
   // Health & API routes
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ ok: true, timestamp: new Date().toISOString() });
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      uptimeSeconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
   });
 
   app.post('/api/gemini/generate', handleGeminiGenerate);
@@ -30,6 +42,7 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
+    const distPrefix = distDir + path.sep;
     app.use(
       express.static(distDir, {
         extensions: ['html'],
@@ -44,13 +57,13 @@ async function startServer() {
       }
       const cleanPath = req.path.replace(/^\/+|\/+$/g, '');
       if (cleanPath) {
-        const directHtml = path.join(distDir, `${cleanPath}.html`);
-        if (fs.existsSync(directHtml)) {
+        const directHtml = path.resolve(distDir, `${cleanPath}.html`);
+        if (directHtml.startsWith(distPrefix) && fs.existsSync(directHtml)) {
           res.sendFile(directHtml);
           return;
         }
-        const nestedIndex = path.join(distDir, cleanPath, 'index.html');
-        if (fs.existsSync(nestedIndex)) {
+        const nestedIndex = path.resolve(distDir, cleanPath, 'index.html');
+        if (nestedIndex.startsWith(distPrefix) && fs.existsSync(nestedIndex)) {
           res.sendFile(nestedIndex);
           return;
         }
@@ -73,9 +86,20 @@ async function startServer() {
     res.status(500).json({ error: 'Internal server error.' });
   });
 
-  app.listen(port, '0.0.0.0', () => {
+  const server = app.listen(port, '0.0.0.0', () => {
     console.log(`ToolStack server listening on http://0.0.0.0:${port}`);
   });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}, closing HTTP server gracefully...`);
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 5000).unref();
+  };
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
 }
 
 startServer().catch((err) => {

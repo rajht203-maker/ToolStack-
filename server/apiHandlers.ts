@@ -6,8 +6,18 @@ import tls from 'node:tls';
 
 const GEMINI_MODEL = 'gemini-4-hydrogen';
 
-// Simple per-IP sliding window rate limiter
+// Simple per-IP sliding window rate limiter with bounded memory pruning
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function pruneRateBuckets(now: number): void {
+  for (const [key, entry] of rateBuckets.entries()) {
+    if (now > entry.resetAt) {
+      rateBuckets.delete(key);
+    }
+  }
+}
+
+setInterval(() => pruneRateBuckets(Date.now()), 5 * 60_000).unref();
 
 function checkRateLimit(req: Request, maxRequests = 40, windowMs = 60_000): boolean {
   const forwarded = req.headers['x-forwarded-for'];
@@ -16,6 +26,9 @@ function checkRateLimit(req: Request, maxRequests = 40, windowMs = 60_000): bool
     req.socket?.remoteAddress ||
     'unknown';
   const now = Date.now();
+  if (rateBuckets.size > 1000) {
+    pruneRateBuckets(now);
+  }
   const bucket = rateBuckets.get(clientIp);
   if (!bucket || now > bucket.resetAt) {
     rateBuckets.set(clientIp, { count: 1, resetAt: now + windowMs });
@@ -100,6 +113,7 @@ async function assertSafePublicHost(hostname: string): Promise<string> {
 }
 
 export async function handleGeminiGenerate(req: Request, res: Response): Promise<void> {
+  res.setHeader('Cache-Control', 'no-store');
   if (!checkRateLimit(req, 30, 60_000)) {
     res.status(429).json({ error: 'Rate limit exceeded. Please wait a minute and try again.' });
     return;
@@ -136,26 +150,36 @@ export async function handleGeminiGenerate(req: Request, res: Response): Promise
     let finalSystem = systemInstruction;
 
     if (action === 'prompt-builder') {
-      const p = body.payload || {};
+      const p = body.payload;
       finalSystem =
+        systemInstruction ||
         'You are an expert prompt engineer. Produce a crisp, production-ready structured prompt with Role, Objective, Guardrails, Input Variables, and Output Format sections. Do not include filler.';
-      finalPrompt = `Create a refined, high-precision LLM prompt for:
+      if (p && Object.keys(p).length > 0) {
+        finalPrompt = `Create a refined, high-precision LLM prompt for:
 - Role: ${String(p.role || 'Specialist')}
 - Task: ${userPrompt}
 - Tone: ${String(p.tone || 'Technical & Rigorous')}
 - Output Format: ${String(p.format || 'Markdown')}
 - Constraints: ${String(p.constraints || 'None')}
 - Variables: ${String(p.variables || 'None')}`;
+      } else {
+        finalPrompt = userPrompt;
+      }
     } else if (action === 'system-prompt') {
-      const p = body.payload || {};
+      const p = body.payload;
       finalSystem =
+        systemInstruction ||
         'You are an AI systems architect. Return a rigorous XML-wrapped <system_instructions> block tailored to the agent identity, domain, strictness level, and output schema.';
-      finalPrompt = `Architect production <system_instructions> for:
+      if (p && Object.keys(p).length > 0) {
+        finalPrompt = `Architect production <system_instructions> for:
 - Identity: ${String(p.identity || 'AI Specialist')}
 - Domain: ${String(p.domain || 'General Engineering')}
 - Strictness: ${String(p.strictness || 'strict')}
 - Output Rule: ${String(p.outputRule || 'Structured JSON')}
 - Focus Context: ${userPrompt}`;
+      } else {
+        finalPrompt = userPrompt;
+      }
     } else if (action === 'text-analysis') {
       finalSystem =
         'You are an editorial clarity and readability editor. Analyze the supplied text concisely for clarity, tone, passive voice, and concrete rewrite suggestions.';
@@ -175,13 +199,29 @@ export async function handleGeminiGenerate(req: Request, res: Response): Promise
       },
     });
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: finalPrompt,
-      config: {
-        systemInstruction: finalSystem,
-      },
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 18_000);
+
+    let response;
+    try {
+      response = await Promise.race([
+        ai.models.generateContent({
+          model: GEMINI_MODEL,
+          contents: finalPrompt,
+          config: {
+            systemInstruction: finalSystem,
+            abortSignal: controller.signal,
+          },
+        }),
+        new Promise<never>((_, reject) => {
+          controller.signal.addEventListener('abort', () => {
+            reject(new Error('AI request timed out after 18 seconds. Please try a shorter prompt.'));
+          });
+        }),
+      ]);
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     const text = response.text?.trim();
     if (!text) {
@@ -196,11 +236,13 @@ export async function handleGeminiGenerate(req: Request, res: Response): Promise
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to generate AI response.';
     console.error('Gemini API route error:', message);
-    res.status(502).json({ error: message });
+    const statusCode = message.toLowerCase().includes('timed out') ? 504 : 502;
+    res.status(statusCode).json({ error: message });
   }
 }
 
 export async function handleSslCheck(req: Request, res: Response): Promise<void> {
+  res.setHeader('Cache-Control', 'no-store');
   if (!checkRateLimit(req, 30, 60_000)) {
     res.status(429).json({ error: 'Rate limit exceeded. Please wait before running more SSL checks.' });
     return;
@@ -319,6 +361,7 @@ export async function handleSslCheck(req: Request, res: Response): Promise<void>
 }
 
 export async function handleHttpHeaders(req: Request, res: Response): Promise<void> {
+  res.setHeader('Cache-Control', 'no-store');
   if (!checkRateLimit(req, 30, 60_000)) {
     res.status(429).json({ error: 'Rate limit exceeded. Please wait before running more header audits.' });
     return;

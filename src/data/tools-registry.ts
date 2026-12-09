@@ -1,6 +1,6 @@
 // Central Tool Registry for ToolStack
 // Generated automatically from TOOLS_DATA source of truth
-// Total registered tools: 1200
+// Total registered tools: 1199
 
 import { ToolCategory } from '../types';
 
@@ -6414,7 +6414,7 @@ export const TOOLS_REGISTRY: ToolRegistryItem[] = [
     "slug": "image-png-to-webp-converter",
     "name": "PNG to WebP High-Compression Converter",
     "category": "image",
-    "shortDescription": "Convert bulky PNG images into modern, next-gen WebP format with alpha transparency and up to 80% file size reduction.",
+    "shortDescription": "Convert PNG images into modern WebP format with alpha transparency and efficient web compression.",
     "keywords": [
       "png to webp",
       "convert png to webp",
@@ -12204,7 +12204,7 @@ export const TOOLS_REGISTRY: ToolRegistryItem[] = [
     "slug": "client-side-aes-text-locker",
     "name": "AES-256 Client-Side Encrypted Text & Secret Locker",
     "category": "security",
-    "shortDescription": "Encrypt sensitive text notes with military-grade AES-256-GCM using a master passphrase with zero plaintext ever leaving your computer.",
+    "shortDescription": "Encrypt sensitive text notes with standard AES-256-GCM using a master passphrase with zero plaintext ever leaving your computer.",
     "keywords": [
       "aes 256 text encryption",
       "client side encrypt note",
@@ -27842,36 +27842,6 @@ export const TOOLS_REGISTRY: ToolRegistryItem[] = [
       "browser tool"
     ],
     "iconName": "Coffee",
-    "relatedTools": [
-      "unit-converter",
-      "temperature-converter",
-      "length-converter",
-      "weight-converter",
-      "data-storage-converter",
-      "color-converter"
-    ]
-  },
-  {
-    "id": "conv-fuel-economy-mpg-liters-100km",
-    "slug": "conv-fuel-economy-mpg-liters-100km",
-    "name": "Fuel Economy Converter (MPG, L/100km, km/L)",
-    "category": "converter",
-    "shortDescription": "Convert automotive fuel consumption between US MPG, Imperial MPG, and metric Liters per 100km.",
-    "keywords": [
-      "fuel economy",
-      "mpg",
-      "l/100km",
-      "automotive",
-      "fuel",
-      "economy",
-      "converter",
-      "(mpg,",
-      "l/100km,",
-      "km/l)",
-      "toolstack",
-      "free online tool"
-    ],
-    "iconName": "Fuel",
     "relatedTools": [
       "unit-converter",
       "temperature-converter",

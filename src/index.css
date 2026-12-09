@@ -19,6 +19,23 @@
   }
 }
 
+/* Luminous white + blue + pink blended canvas in light mode; slate-950 in dark mode */
+.toolstack-app-bg {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(circle at 10% 8%, rgba(147, 197, 253, 0.36) 0%, transparent 45%),
+    radial-gradient(circle at 90% 10%, rgba(249, 168, 212, 0.34) 0%, transparent 45%),
+    radial-gradient(circle at 50% 60%, rgba(219, 234, 254, 0.30) 0%, transparent 52%),
+    radial-gradient(circle at 82% 88%, rgba(252, 231, 243, 0.42) 0%, transparent 48%),
+    linear-gradient(135deg, #ffffff 0%, #eff6ff 48%, #fdf2f8 100%);
+  background-attachment: fixed;
+}
+
+html.dark .toolstack-app-bg {
+  background-color: #020617;
+  background-image: none;
+}
+
 /* Custom minimal scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -85,4 +102,13 @@
 .animate-admin-fade-in {
   animation: adminFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -4791,7 +4791,7 @@ export const HIGH_TRAFFIC_PEOPLE_TOOLS_DATA: ToolItem[] = [
     slug: "client-side-aes-text-locker",
     name: "AES-256 Client-Side Encrypted Text & Secret Locker",
     category: "security",
-    description: "Encrypt sensitive text notes with military-grade AES-256-GCM using a master passphrase with zero plaintext ever leaving your computer.",
+    description: "Encrypt sensitive text notes with standard AES-256-GCM using a master passphrase with zero plaintext ever leaving your computer.",
     icon: "Lock",
     tags: ["aes 256 text encryption","client side encrypt note","aes gcm passphrase","encrypt message online","zero knowledge secret locker"],
     popular: false,
@@ -4817,7 +4817,7 @@ export const HIGH_TRAFFIC_PEOPLE_TOOLS_DATA: ToolItem[] = [
     ],
     relatedToolIds: ["credit-card-luhn-auditor","sha3-keccak-hash-generator","random-mac-address-maker"],
     seoTitle: "AES-256 Client-Side Encrypted Text & Secret Locker - Free Online Tool | ToolStack",
-    seoDescription: "Encrypt sensitive text notes with military-grade AES-256-GCM using a master passphrase with zero plaintext ever leaving your computer."
+    seoDescription: "Encrypt sensitive text notes with standard AES-256-GCM using a master passphrase with zero plaintext ever leaving your computer."
   },
   {
     id: "credit-card-luhn-auditor",

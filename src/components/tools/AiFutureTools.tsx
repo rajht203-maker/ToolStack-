@@ -212,7 +212,7 @@ All outputs MUST conform to: ${systemOutputRule}.
           <div className="p-4 bg-indigo-50/60 dark:bg-indigo-950/30 rounded-2xl border border-indigo-200 dark:border-indigo-900 flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
             <div className="text-xs text-indigo-950 dark:text-indigo-200">
-              <strong className="font-semibold">Meta-Prompt Optimization:</strong> Structured prompt architectures reduce AI hallucinations by up to 68% and dramatically improve reasoning consistency across models (GPT-4o, Claude 3.5, Gemini, DeepSeek).
+              <strong className="font-semibold">Structured Prompt Framing:</strong> Separating role, task constraints, variables, and output schema helps keep responses consistent and easier to review across modern language models.
             </div>
           </div>
 

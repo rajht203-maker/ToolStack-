@@ -29,7 +29,9 @@ export interface SubmitFeedbackParams {
 /**
  * Submit tool rating, bug report, or improvement request to Firestore
  */
-export async function submitToolFeedback(params: SubmitFeedbackParams): Promise<ToolFeedback> {
+export async function submitToolFeedback(
+  params: SubmitFeedbackParams
+): Promise<ToolFeedback & { syncedRemote: boolean }> {
   const collectionPath = 'tool_feedback';
   const feedbackId = `fb_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   
@@ -63,14 +65,14 @@ export async function submitToolFeedback(params: SubmitFeedbackParams): Promise<
   try {
     const docRef = doc(db, collectionPath, feedbackId);
     await setDoc(docRef, payload);
-    return payload;
+    return { ...payload, syncedRemote: true };
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : String(error);
     if (errorMsg.includes('Missing or insufficient permissions') || (error as any)?.code === 'permission-denied') {
       handleFirestoreError(error, OperationType.CREATE, collectionPath);
     }
     console.warn('Could not submit feedback to remote database, operating in local fallback:', errorMsg);
-    return payload;
+    return { ...payload, syncedRemote: false };
   }
 }
 

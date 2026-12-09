@@ -1,5 +1,7 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
 import { ToolItem } from '../../types';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { ToolWorkspaceErrorBoundary } from './ToolWorkspaceErrorBoundary';
 import { HUNDRED_PDF_TOOL_IDS, HUNDRED_IMAGE_TOOL_IDS } from '../../data/hundredPdfAndImageToolsData';
 import { HIGH_TRAFFIC_TOOL_IDS } from '../../data/highTrafficPeopleToolsData';
 import { ALL_WORLD_PDF_TOOL_IDS } from '../../data/allWorldPdfToolsData';
@@ -10,42 +12,49 @@ import { HUNDRED_DISTRIBUTED_TOOL_IDS } from '../../data/hundredEquallyDistribut
 import { TWO_HUNDRED_TOOL_IDS } from '../../data/twoHundredDistributedToolsData';
 import { MEMBER_EXCLUSIVE_TOOL_IDS } from '../../data/memberExclusiveToolsData';
 
-// Lazy-load all tool suites for optimal performance and instant initial page load
-const PdfTools = lazy(() => import('./PdfTools').then(m => ({ default: m.PdfTools })));
-const ImageTools = lazy(() => import('./ImageTools').then(m => ({ default: m.ImageTools })));
-const TextTools = lazy(() => import('./TextTools').then(m => ({ default: m.TextTools })));
-const DevTools = lazy(() => import('./DevTools').then(m => ({ default: m.DevTools })));
-const CalculatorTools = lazy(() => import('./CalculatorTools').then(m => ({ default: m.CalculatorTools })));
-const ConverterTools = lazy(() => import('./ConverterTools').then(m => ({ default: m.ConverterTools })));
-const SecurityTools = lazy(() => import('./SecurityTools').then(m => ({ default: m.SecurityTools })));
-const SeoTools = lazy(() => import('./SeoTools').then(m => ({ default: m.SeoTools })));
-const AiFutureTools = lazy(() => import('./AiFutureTools').then(m => ({ default: m.AiFutureTools })));
-const NextGenDevTools = lazy(() => import('./NextGenDevTools').then(m => ({ default: m.NextGenDevTools })));
-const ModernMediaTools = lazy(() => import('./ModernMediaTools').then(m => ({ default: m.ModernMediaTools })));
-const ModernBusinessTools = lazy(() => import('./ModernBusinessTools').then(m => ({ default: m.ModernBusinessTools })));
-const PremiumDevTools = lazy(() => import('./PremiumDevTools').then(m => ({ default: m.PremiumDevTools })));
-const PremiumProductivityTools = lazy(() => import('./PremiumProductivityTools').then(m => ({ default: m.PremiumProductivityTools })));
-const PublicUtilityTools = lazy(() => import('./PublicUtilityTools').then(m => ({ default: m.PublicUtilityTools })));
-const AdvancedMemberTools = lazy(() => import('./AdvancedMemberTools').then(m => ({ default: m.AdvancedMemberTools })));
-const BusinessCardMakerTool = lazy(() => import('./BusinessCardMakerTool').then(m => ({ default: m.BusinessCardMakerTool })));
-const QrCodeLogoGeneratorTool = lazy(() => import('./QrCodeLogoGeneratorTool').then(m => ({ default: m.QrCodeLogoGeneratorTool })));
-const NewPdfToolsSuite = lazy(() => import('./NewPdfToolsSuite').then(m => ({ default: m.NewPdfToolsSuite })));
-const NewImageToolsSuite = lazy(() => import('./NewImageToolsSuite').then(m => ({ default: m.NewImageToolsSuite })));
-const HundredPdfToolsSuite = lazy(() => import('./HundredPdfToolsSuite').then(m => ({ default: m.HundredPdfToolsSuite })));
-const HundredImageToolsSuite = lazy(() => import('./HundredImageToolsSuite').then(m => ({ default: m.HundredImageToolsSuite })));
-const HighTrafficPeopleToolsSuite = lazy(() => import('./HighTrafficPeopleToolsSuite').then(m => ({ default: m.HighTrafficPeopleToolsSuite })));
-const AllWorldPdfToolsSuite = lazy(() => import('./AllWorldPdfToolsSuite').then(m => ({ default: m.AllWorldPdfToolsSuite })));
-const AllWorldImageToolsSuite = lazy(() => import('./AllWorldImageToolsSuite').then(m => ({ default: m.AllWorldImageToolsSuite })));
-const MegaPdfAndImageToolsSuite = lazy(() => import('./MegaPdfAndImageToolsSuite').then(m => ({ default: m.MegaPdfAndImageToolsSuite })));
-const HundredDistributedToolsSuite = lazy(() => import('./HundredDistributedToolsSuite').then(m => ({ default: m.HundredDistributedToolsSuite })));
-const TwoHundredDistributedToolsSuite = lazy(() => import('./TwoHundredDistributedToolsSuite').then(m => ({ default: m.TwoHundredDistributedToolsSuite })));
-const MemberExclusiveToolsSuite = lazy(() => import('./MemberExclusiveToolsSuite').then(m => ({ default: m.MemberExclusiveToolsSuite })));
-const CustomToolRunner = lazy(() => import('./CustomToolRunner').then(m => ({ default: m.CustomToolRunner })));
+// Resilient lazy-load with automatic backoff retry for all tool suites
+const PdfTools = lazyWithRetry(() => import('./PdfTools').then(m => ({ default: m.PdfTools })));
+const ImageTools = lazyWithRetry(() => import('./ImageTools').then(m => ({ default: m.ImageTools })));
+const TextTools = lazyWithRetry(() => import('./TextTools').then(m => ({ default: m.TextTools })));
+const DevTools = lazyWithRetry(() => import('./DevTools').then(m => ({ default: m.DevTools })));
+const CalculatorTools = lazyWithRetry(() => import('./CalculatorTools').then(m => ({ default: m.CalculatorTools })));
+const ConverterTools = lazyWithRetry(() => import('./ConverterTools').then(m => ({ default: m.ConverterTools })));
+const SecurityTools = lazyWithRetry(() => import('./SecurityTools').then(m => ({ default: m.SecurityTools })));
+const SeoTools = lazyWithRetry(() => import('./SeoTools').then(m => ({ default: m.SeoTools })));
+const AiFutureTools = lazyWithRetry(() => import('./AiFutureTools').then(m => ({ default: m.AiFutureTools })));
+const NextGenDevTools = lazyWithRetry(() => import('./NextGenDevTools').then(m => ({ default: m.NextGenDevTools })));
+const ModernMediaTools = lazyWithRetry(() => import('./ModernMediaTools').then(m => ({ default: m.ModernMediaTools })));
+const ModernBusinessTools = lazyWithRetry(() => import('./ModernBusinessTools').then(m => ({ default: m.ModernBusinessTools })));
+const PremiumDevTools = lazyWithRetry(() => import('./PremiumDevTools').then(m => ({ default: m.PremiumDevTools })));
+const PremiumProductivityTools = lazyWithRetry(() => import('./PremiumProductivityTools').then(m => ({ default: m.PremiumProductivityTools })));
+const PublicUtilityTools = lazyWithRetry(() => import('./PublicUtilityTools').then(m => ({ default: m.PublicUtilityTools })));
+const AdvancedMemberTools = lazyWithRetry(() => import('./AdvancedMemberTools').then(m => ({ default: m.AdvancedMemberTools })));
+const BusinessCardMakerTool = lazyWithRetry(() => import('./BusinessCardMakerTool').then(m => ({ default: m.BusinessCardMakerTool })));
+const QrCodeLogoGeneratorTool = lazyWithRetry(() => import('./QrCodeLogoGeneratorTool').then(m => ({ default: m.QrCodeLogoGeneratorTool })));
+const NewPdfToolsSuite = lazyWithRetry(() => import('./NewPdfToolsSuite').then(m => ({ default: m.NewPdfToolsSuite })));
+const NewImageToolsSuite = lazyWithRetry(() => import('./NewImageToolsSuite').then(m => ({ default: m.NewImageToolsSuite })));
+const HundredPdfToolsSuite = lazyWithRetry(() => import('./HundredPdfToolsSuite').then(m => ({ default: m.HundredPdfToolsSuite })));
+const HundredImageToolsSuite = lazyWithRetry(() => import('./HundredImageToolsSuite').then(m => ({ default: m.HundredImageToolsSuite })));
+const HighTrafficPeopleToolsSuite = lazyWithRetry(() => import('./HighTrafficPeopleToolsSuite').then(m => ({ default: m.HighTrafficPeopleToolsSuite })));
+const AllWorldPdfToolsSuite = lazyWithRetry(() => import('./AllWorldPdfToolsSuite').then(m => ({ default: m.AllWorldPdfToolsSuite })));
+const AllWorldImageToolsSuite = lazyWithRetry(() => import('./AllWorldImageToolsSuite').then(m => ({ default: m.AllWorldImageToolsSuite })));
+const MegaPdfAndImageToolsSuite = lazyWithRetry(() => import('./MegaPdfAndImageToolsSuite').then(m => ({ default: m.MegaPdfAndImageToolsSuite })));
+const HundredDistributedToolsSuite = lazyWithRetry(() => import('./HundredDistributedToolsSuite').then(m => ({ default: m.HundredDistributedToolsSuite })));
+const TwoHundredDistributedToolsSuite = lazyWithRetry(() => import('./TwoHundredDistributedToolsSuite').then(m => ({ default: m.TwoHundredDistributedToolsSuite })));
+const MemberExclusiveToolsSuite = lazyWithRetry(() => import('./MemberExclusiveToolsSuite').then(m => ({ default: m.MemberExclusiveToolsSuite })));
+const CustomToolRunner = lazyWithRetry(() => import('./CustomToolRunner').then(m => ({ default: m.CustomToolRunner })));
 
 const ToolLoadingFallback = () => (
-  <div className="flex flex-col items-center justify-center p-12 min-h-[280px] space-y-4">
-    <div className="w-9 h-9 border-3 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
-    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Loading interactive tool workspace...</p>
+  <div className="p-8 min-h-[280px] space-y-5 animate-pulse" aria-busy="true" aria-label="Loading tool workspace">
+    <div className="flex items-center justify-between gap-4">
+      <div className="h-5 w-44 rounded-lg bg-slate-200/80 dark:bg-slate-800" />
+      <div className="h-8 w-24 rounded-lg bg-slate-200/80 dark:bg-slate-800" />
+    </div>
+    <div className="h-32 w-full rounded-xl bg-slate-100 dark:bg-slate-800/70" />
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800/70" />
+      <div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800/70" />
+    </div>
   </div>
 );
 
@@ -341,8 +350,10 @@ function renderToolContent(tool: ToolItem, onSuccess: (summary: string) => void)
 
 export const ToolDispatcher: React.FC<ToolDispatcherProps> = ({ tool, onSuccess }) => {
   return (
-    <Suspense fallback={<ToolLoadingFallback />}>
-      {renderToolContent(tool, onSuccess)}
-    </Suspense>
+    <ToolWorkspaceErrorBoundary contextLabel={tool.name} resetKey={tool.id}>
+      <Suspense fallback={<ToolLoadingFallback />}>
+        {renderToolContent(tool, onSuccess)}
+      </Suspense>
+    </ToolWorkspaceErrorBoundary>
   );
 };

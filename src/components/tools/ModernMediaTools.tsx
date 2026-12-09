@@ -23,11 +23,8 @@ export const ModernMediaTools: React.FC<ModernMediaToolsProps> = ({ tool, onSucc
   const [svgInput, setSvgInput] = useState<string>(
     `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" id="Layer_1" data-name="Layer 1">
   <!-- Generator: ToolStack Designer 1.0 -->
-  <defs>
-    <style>.cls-1{fill:#4f46e5;}</style>
-  </defs>
-  <title>Blue Hexagon Badge</title>
-  <polygon class="cls-1" points="50 5 90 25 90 75 50 95 10 75 10 25 50 5"/>
+  <title>Indigo Hexagon Badge</title>
+  <polygon fill="#4f46e5" points="50 5 90 25 90 75 50 95 10 75 10 25 50 5"/>
 </svg>`
   );
 
@@ -69,10 +66,10 @@ ToolStack is a **100% client-side** utilities powerhouse.
   const [bcryptVerifyResult, setBcryptVerifyResult] = useState<string | null>(null);
 
   // --- OG Meta Previewer State ---
-  const [ogTitle, setOgTitle] = useState<string>('ToolStack - 75+ Free Online Production Tools');
-  const [ogDescription, setOgDescription] = useState<string>('All-in-one developer & productivity utilities platform. Fast, client-side, and completely free.');
-  const [ogUrl, setOgUrl] = useState<string>('https://toolstack.dev');
-  const [ogImage, setOgImage] = useState<string>('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80');
+  const [ogTitle, setOgTitle] = useState<string>('ToolStack - Free Online Browser Utilities');
+  const [ogDescription, setOgDescription] = useState<string>('Browser-first developer, PDF, image, and calculator utilities platform.');
+  const [ogUrl, setOgUrl] = useState<string>('https://toolstack-eosin.vercel.app');
+  const [ogImage, setOgImage] = useState<string>('https://toolstack-eosin.vercel.app/og-image.png');
 
   const handleCopy = (text: string, label: string) => {
     navigator.clipboard.writeText(text);

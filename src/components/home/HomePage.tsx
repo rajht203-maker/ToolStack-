@@ -17,8 +17,6 @@ import {
   resetToolClickCounts, 
   TOOL_CLICK_EVENT 
 } from '../../utils/toolAnalytics';
-import { HomeHelmetSEO } from '../seo/HomeHelmetSEO';
-import { getIndexableTools } from '../../config/indexableTools';
 import { 
   Search, 
   Sparkles, 
@@ -78,6 +76,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'popular' | 'name-asc' | 'name-desc' | 'category' | 'newest'>('popular');
   const [favoritesOnly, setFavoritesOnly] = useState<boolean>(false);
+  const [visibleLimit, setVisibleLimit] = useState<number>(24);
 
   const POPULAR_TAGS = useMemo(() => [
     'pdf',
@@ -113,6 +112,10 @@ export const HomePage: React.FC<HomePageProps> = ({
       setInternalMemberOnlyFilter(val);
     }
   };
+
+  useEffect(() => {
+    setVisibleLimit(24);
+  }, [selectedCategory, searchQuery, memberOnlyFilter, favoritesOnly, selectedTag, sortBy]);
 
   // Rank tools based strictly on click-frequency stored in localStorage
   const popularRankedTools = useMemo(() => {
@@ -171,18 +174,18 @@ export const HomePage: React.FC<HomePageProps> = ({
     });
   }, [activeTools, selectedCategory, searchQuery, memberOnlyFilter, favoritesOnly, selectedTag, sortBy, favorites]);
 
-  // Top 40 indexable tools (featured for high value and AdSense compliance)
-  const top40Tools = useMemo(() => getIndexableTools(), []);
+  const visibleTools = useMemo(
+    () => filteredTools.slice(0, visibleLimit),
+    [filteredTools, visibleLimit]
+  );
 
   return (
     <div className="space-y-12 pb-16">
-      {/* Homepage SEO & Structured Data */}
-      <HomeHelmetSEO toolCount={top40Tools.length} />
-
       {/* Hero Section with Search */}
       <section className="relative overflow-hidden pt-10 sm:pt-14 pb-8 text-center px-4">
-        {/* Subtle background glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-500/5 blur-3xl rounded-full pointer-events-none" />
+        {/* Soft blue & pink ambient glow on white-blue-pink surface */}
+        <div className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[28rem] h-[28rem] bg-sky-400/20 dark:bg-sky-500/10 blur-3xl rounded-full pointer-events-none" />
+        <div className="absolute top-1/2 left-2/3 -translate-x-1/2 -translate-y-1/2 w-[28rem] h-[28rem] bg-pink-400/20 dark:bg-pink-500/10 blur-3xl rounded-full pointer-events-none" />
 
         <div className="relative max-w-4xl mx-auto space-y-6">
           <div className="flex flex-col items-center gap-3">
@@ -193,7 +196,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-tight text-slate-900 dark:text-white">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-tight text-slate-900 dark:text-white text-balance">
             ToolStack – Free Online PDF, Image, Text &amp; Calculator Tools
           </h1>
 
@@ -268,17 +271,34 @@ export const HomePage: React.FC<HomePageProps> = ({
           ) : (
             <div className="max-w-xl mx-auto pt-2">
               <div className="relative flex items-center">
-                <Search className="w-5 h-5 text-slate-400 absolute left-4" />
+                <Search className="w-5 h-5 text-slate-400 absolute left-4 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search tools (PDF, Image, JSON, Calculators, Converters, Base64...)"
-                  className="w-full pl-12 pr-28 py-3.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder:text-slate-400"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && searchQuery) {
+                      setSearchQuery('');
+                    }
+                  }}
+                  placeholder={`Search ${activeTools.length} tools (PDF, Image, JSON, Calculators, Base64...)`}
+                  aria-label="Filter tools on homepage"
+                  className="w-full pl-12 pr-36 py-3.5 rounded-full bg-white/95 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder:text-slate-400"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear filter"
+                    className="absolute right-24 px-2 py-1 text-xs font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
                 <button
+                  type="button"
                   onClick={onOpenSearch}
-                  className="absolute right-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full text-xs font-bold shadow-md shadow-indigo-200 dark:shadow-none transition-all"
+                  className="absolute right-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full text-xs font-bold shadow-md shadow-indigo-200 dark:shadow-none transition-all cursor-pointer"
                 >
                   Search
                 </button>
@@ -627,15 +647,36 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4">
-              {filteredTools.map((tool) => (
-                <ToolCard key={tool.id} tool={tool} onSelect={handleToolSelection} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4">
+                {visibleTools.map((tool) => (
+                  <ToolCard key={tool.id} tool={tool} onSelect={handleToolSelection} />
+                ))}
+              </div>
+
+              {filteredTools.length > visibleTools.length && (
+                <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((prev) => prev + 24)}
+                    className="px-6 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 dark:shadow-none transition-all cursor-pointer"
+                  >
+                    Load 24 More ({filteredTools.length - visibleTools.length} remaining)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit(filteredTools.length)}
+                    className="px-5 py-2.5 rounded-full bg-white/85 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all cursor-pointer"
+                  >
+                    Show All ({filteredTools.length})
+                  </button>
+                </div>
+              )}
+            </>
           )}
 
-          {/* Multiplex native recommendation ad unit */}
-          <MultiplexAd className="mt-8 mb-2" />
+          {/* Multiplex native recommendation ad unit (only when matching tools exist) */}
+          {filteredTools.length > 0 && <MultiplexAd className="mt-8 mb-2" />}
         </div>
       </section>
 
@@ -649,7 +690,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               Browser-First Processing for Your Files.
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-medium">
-              Core PDF, image, formatting, hashing, and calculator utilities compute inside your web browser using HTML5 Canvas, Web Crypto, and WebAssembly—so your files remain on your device. Tools marked as AI or live network diagnostics (SSL, DNS, HTTP headers) perform on-demand requests via encrypted endpoints without archiving uploaded files.
+              Core PDF, image, formatting, hashing, and calculator utilities compute inside your web browser using PDF-Lib, HTML5 Canvas, and Web Crypto APIs—so your files remain on your device. Tools marked as AI or live network diagnostics (SSL, DNS, HTTP headers) perform on-demand requests via encrypted endpoints without archiving uploaded files.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
@@ -698,7 +739,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 Browser-First &amp; Transparent
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Document and media conversions, code formatters, and calculators execute directly inside your browser using HTML5 Canvas, Web Crypto, and WebAssembly. When you explicitly use AI writing tools or live DNS/TLS/HTTP header diagnostics, only the query or hostname you enter is checked in real time.
+                Document and media conversions, code formatters, and calculators execute directly inside your browser using PDF-Lib, HTML5 Canvas, and Web Crypto APIs. When you explicitly use AI writing tools or live DNS/TLS/HTTP header diagnostics, only the query or hostname you enter is checked in real time.
               </p>
             </div>
 
@@ -707,10 +748,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 2
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Six Essential Tool Suites
+                {categories.length} Specialized Tool Categories
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Our suite covers essential digital tasks: PDF tools (merge, split, compress, watermark, rotate), Image tools (lossless compression, format converter, resizer, crop), Developer tools (JSON validator, Base64 encoder, UUID generator, diff checker), Text tools (word counter, case converter, slug generator), and Financial calculators (Loan EMI, Compound Interest, GST, BMI).
+                Our catalog spans {categories.length} categories across {activeTools.length} utilities: PDF tools, Image utilities, Text &amp; Writing, Developer tools, Calculators, Unit Converters, Security helpers, SEO &amp; Webmaster diagnostics, Social Media creators, and AI Utilities.
               </p>
             </div>
 

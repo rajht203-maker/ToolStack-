@@ -73,7 +73,7 @@ function getToolKeyBenefits(tool: ToolItem) {
       title: isAiTool ? 'Structured Generation Output' : 'Instant Hardware Execution',
       desc: isAiTool
         ? 'Generates structured, copy-ready drafts directly inside the workspace with clear error reporting if requests fail.'
-        : 'Powered by native WebAssembly, Web Workers, and HTML5 Canvas for responsive local execution without upload queues.'
+        : 'Powered by native PDF-Lib, Web Workers, and HTML5 Canvas for responsive local execution without upload queues.'
     }
   ];
 
@@ -227,7 +227,7 @@ export const ToolView: React.FC<ToolViewProps> = ({
         basePath = `/${segments[0]}`;
       }
     }
-    const subpath = `/${toolItem.slug}`;
+    const subpath = toolItem.category === 'calculator' ? `/calculators/${toolItem.slug}` : `/tools/${toolItem.slug}`;
     return `${origin}${basePath}${subpath}`;
   };
 
@@ -485,7 +485,7 @@ export const ToolView: React.FC<ToolViewProps> = ({
                     Paired Tools:
                   </span>
                   {relatedTools.slice(0, 3).map((rel) => {
-                    const relPath = `/${rel.slug}`;
+                    const relPath = rel.category === 'calculator' ? `/calculators/${rel.slug}` : `/tools/${rel.slug}`;
                     return (
                       <a
                         key={rel.id}
@@ -895,7 +895,7 @@ export const ToolView: React.FC<ToolViewProps> = ({
                 ? 'Server-assisted generation via /api/gemini/generate when you submit a prompt. Inputs are not permanently archived by ToolStack.'
                 : ['dns-lookup', 'ssl-checker', 'http-headers'].includes(tool.id)
                 ? 'Live network inspection of public DNS/TLS/HTTP metadata for the domain or URL you specify.'
-                : 'Client-side in-browser execution using WebAssembly, Web Crypto & HTML5 Canvas. Uploaded files stay in browser memory.'}
+                : 'Client-side in-browser execution using PDF-Lib, Web Crypto & HTML5 Canvas. Uploaded files stay in browser memory.'}
             </p>
           </div>
 
@@ -954,8 +954,8 @@ export const ToolView: React.FC<ToolViewProps> = ({
         </div>
       )}
 
-      {/* Multiplex Recommended Content Ad */}
-      <MultiplexAd className="pt-2" />
+      {/* Multiplex Recommended Content Ad (hidden behind unauthenticated member previews) */}
+      {(!tool.requiresAuth || Boolean(user)) && <MultiplexAd className="pt-2" />}
     </article>
   );
 };

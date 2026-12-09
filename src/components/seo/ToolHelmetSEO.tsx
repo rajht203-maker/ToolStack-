@@ -14,7 +14,7 @@ interface ToolHelmetSEOProps {
 export const ToolHelmetSEO: React.FC<ToolHelmetSEOProps> = ({ tool, allTools }) => {
   const origin = getSiteOrigin();
   const seo = getCompleteToolSEO(tool, allTools, origin);
-  const ogImage = `${origin}/og-image.png`;
+  const ogImage = `${origin}/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png`;
   const isIndexable = isToolIndexable(tool.slug) || isToolIndexable(tool.id);
   const customContent = getTopToolContent(tool.slug) || getTopToolContent(tool.id);
 

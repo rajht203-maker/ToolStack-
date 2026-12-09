@@ -852,10 +852,12 @@ export const HundredDistributedToolsSuite: React.FC<HundredDistributedToolsSuite
       if (crypto.randomUUID) {
         list.push(crypto.randomUUID());
       } else {
-        list.push('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-          const r = (Math.random() * 16) | 0;
-          return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-        }));
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        list.push(`${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`);
       }
     }
     setUuidList(list);
@@ -1566,17 +1568,70 @@ ${aiInputText}`;
             </div>
           )}
 
-          {/* Fallback code inspector for other dev tools */}
+          {/* Functional Developer Workbench for other dev tools */}
           {tool.id !== 'dev-css-clamp-fluid-type-generator' &&
             tool.id !== 'dev-json-to-yaml-converter' &&
             tool.id !== 'dev-jwt-claims-payload-inspector' &&
             tool.id !== 'dev-git-commit-message-linter' && (
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Live Engine Workspace</span>
-                <div className="p-3 bg-slate-900 text-emerald-400 font-mono text-xs rounded-xl">
-                  // {tool.name} active
-                  <br />
-                  Execution status: 200 OK (Clean client execution sandbox)
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {tool.name} — Interactive Code &amp; Payload Workbench
+                  </span>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          setDevJsonCode(JSON.stringify(JSON.parse(devJsonCode), null, 2));
+                          onSuccess('Formatted valid JSON');
+                        } catch {
+                          setDevJsonCode(encodeURIComponent(devJsonCode));
+                          onSuccess('URL-encoded payload');
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold"
+                    >
+                      Format JSON / Encode
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          setDevJsonCode(decodeURIComponent(devJsonCode));
+                        } catch {
+                          // keep raw text
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-bold"
+                    >
+                      URL Decode
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(devJsonCode)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-bold"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  rows={5}
+                  value={devJsonCode}
+                  onChange={e => setDevJsonCode(e.target.value)}
+                  className="w-full p-3 bg-slate-900 text-emerald-400 font-mono text-xs rounded-xl border border-slate-700"
+                  placeholder="Paste JSON, HTML, URLs, or text..."
+                />
+                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  {(() => {
+                    try {
+                      const parsed = JSON.parse(devJsonCode);
+                      return `Valid JSON (${Array.isArray(parsed) ? `Array[${parsed.length}]` : `${Object.keys(parsed).length} top-level keys`}) • ${devJsonCode.length} chars`;
+                    } catch {
+                      return `Plain text / code • ${devJsonCode.length} chars • ${devJsonCode.split('\n').length} line(s)`;
+                    }
+                  })()}
                 </div>
               </div>
             )}
@@ -1747,14 +1802,59 @@ ${aiInputText}`;
             </div>
           )}
 
-          {/* Generic calculator display for other tools */}
+          {/* Interactive Calculator Workbench for additional calculator tools */}
           {tool.id !== 'calc-compound-interest-growth' &&
             tool.id !== 'calc-tip-and-bill-split-pro' &&
             tool.id !== 'calc-percentage-increase-decrease' && (
-              <div className="p-6 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-center space-y-2">
-                <div className="text-xs font-bold text-indigo-600 uppercase tracking-wider">{tool.name} Ready</div>
-                <div className="text-2xl font-black text-slate-800 dark:text-white">Precision Calculation Engine</div>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">{tool.description}</p>
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-500">Base Value (A)</label>
+                    <input
+                      type="number"
+                      value={calcA}
+                      onChange={e => setCalcA(Number(e.target.value))}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-500">Secondary Value / Rate (B)</label>
+                    <input
+                      type="number"
+                      value={calcB}
+                      onChange={e => setCalcB(Number(e.target.value))}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-slate-500">Factor / Periods (N)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={calcYears}
+                      onChange={e => setCalcYears(Number(e.target.value))}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase">A × B</div>
+                    <div className="text-lg font-black text-slate-900 dark:text-white">{(calcA * calcB).toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
+                  </div>
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase">B% of A</div>
+                    <div className="text-lg font-black text-indigo-600 dark:text-indigo-400">{((calcA * calcB) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
+                  </div>
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase">A ÷ N</div>
+                    <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">{calcYears ? (calcA / calcYears).toLocaleString(undefined, { maximumFractionDigits: 2 }) : '0'}</div>
+                  </div>
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase">Delta %</div>
+                    <div className="text-lg font-black text-slate-900 dark:text-white">{percentageChange.percentage}%</div>
+                  </div>
+                </div>
               </div>
             )}
         </div>
@@ -1805,12 +1905,69 @@ ${aiInputText}`;
                     <div>10GB Download ETA: {dataSpeedResults.downloadTime10Gb}</div>
                   </>
                 )}
+                {tool.id === 'convert-fuel-economy-mpg-l100km' && (
+                  <>
+                    <div>Input: {convertVal} US MPG</div>
+                    <div>Metric: {convertVal > 0 ? (235.2145 / convertVal).toFixed(2) : '0.00'} L/100km</div>
+                    <div>Distance/Vol: {(convertVal * 0.425144).toFixed(2)} km/L</div>
+                  </>
+                )}
+                {tool.id === 'convert-angle-degrees-radians-gradians' && (
+                  <>
+                    <div>Radians: {((convertVal * Math.PI) / 180).toFixed(5)} rad</div>
+                    <div>Gradians: {(convertVal * (10 / 9)).toFixed(3)} gon</div>
+                    <div>Turns: {(convertVal / 360).toFixed(4)} rev</div>
+                  </>
+                )}
+                {tool.id === 'convert-energy-joules-calories-kwh' && (
+                  <>
+                    <div>Calories (cal): {(convertVal / 4.184).toFixed(3)} cal</div>
+                    <div>Kilocalories (kcal): {(convertVal / 4184).toFixed(5)} kcal</div>
+                    <div>Watt-hours (Wh): {(convertVal / 3600).toFixed(6)} Wh</div>
+                  </>
+                )}
+                {tool.id === 'convert-torque-nm-ftlb-inlb' && (
+                  <>
+                    <div>Pound-feet: {(convertVal * 0.737562).toFixed(3)} ft-lb</div>
+                    <div>Pound-inches: {(convertVal * 8.85075).toFixed(2)} in-lb</div>
+                    <div>Kilogram-meters: {(convertVal * 0.101972).toFixed(3)} kg-m</div>
+                  </>
+                )}
+                {tool.id === 'convert-cooking-volume-spoons-cups' && (
+                  <>
+                    <div>Milliliters: {(convertVal * 236.588).toFixed(1)} ml</div>
+                    <div>Tablespoons: {(convertVal * 16).toFixed(1)} tbsp</div>
+                    <div>Teaspoons: {(convertVal * 48).toFixed(1)} tsp</div>
+                  </>
+                )}
+                {tool.id === 'convert-shoe-size-international-chart' && (
+                  <>
+                    <div>US Size {convertVal} → EU Approx: {(convertVal + 33).toFixed(1)}</div>
+                    <div>UK Approx: {Math.max(1, convertVal - 1).toFixed(1)}</div>
+                    <div>Foot Length: {(22 + (convertVal - 4) * 0.846).toFixed(1)} cm</div>
+                  </>
+                )}
+                {tool.id === 'convert-time-zones-utc-offset-calc' && (
+                  <>
+                    <div>Base Hour (UTC): {((Math.floor(convertVal) % 24) + 24) % 24}:00</div>
+                    <div>New York (UTC-5): {(((Math.floor(convertVal) - 5) % 24) + 24) % 24}:00</div>
+                    <div>Tokyo (UTC+9): {(((Math.floor(convertVal) + 9) % 24) + 24) % 24}:00</div>
+                  </>
+                )}
                 {tool.id !== 'convert-pressure-psi-bar-pascal' &&
                   tool.id !== 'convert-speed-kmh-mph-knots' &&
-                  tool.id !== 'convert-data-transfer-rate-speed' && (
+                  tool.id !== 'convert-data-transfer-rate-speed' &&
+                  tool.id !== 'convert-fuel-economy-mpg-l100km' &&
+                  tool.id !== 'convert-angle-degrees-radians-gradians' &&
+                  tool.id !== 'convert-energy-joules-calories-kwh' &&
+                  tool.id !== 'convert-torque-nm-ftlb-inlb' &&
+                  tool.id !== 'convert-cooking-volume-spoons-cups' &&
+                  tool.id !== 'convert-shoe-size-international-chart' &&
+                  tool.id !== 'convert-time-zones-utc-offset-calc' && (
                     <>
-                      <div>SI Standard: {(convertVal * 1.609).toFixed(2)} units</div>
-                      <div>Imperial Equiv: {(convertVal * 0.621).toFixed(2)} units</div>
+                      <div>Distance: {convertVal} km = {(convertVal * 0.621371).toFixed(3)} miles</div>
+                      <div>Mass: {convertVal} kg = {(convertVal * 2.20462).toFixed(3)} lbs</div>
+                      <div>Temp: {convertVal} °C = {((convertVal * 9) / 5 + 32).toFixed(1)} °F</div>
                     </>
                   )}
               </div>
@@ -1919,10 +2076,28 @@ ${aiInputText}`;
           {tool.id !== 'sec-hmac-sha256-signature-maker' &&
             tool.id !== 'sec-uuid-v4-v7-bulk-generator' &&
             tool.id !== 'sec-credit-card-luhn-validator' && (
-              <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl text-center space-y-1">
-                <Shield className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                <div className="font-bold text-sm text-slate-800 dark:text-white">{tool.name} Initialized</div>
-                <p className="text-xs text-slate-400">Cryptographically secure CSPRNG sandbox active.</p>
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={secMessage}
+                  onChange={e => setSecMessage(e.target.value)}
+                  placeholder="Enter text or URL to hash/check..."
+                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono"
+                />
+                <div className="p-3 bg-slate-900 text-emerald-400 rounded-xl font-mono text-xs break-all flex items-center justify-between gap-2">
+                  <span>{secHmacOutput || 'Ready for cryptographic calculation'}</span>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(secHmacOutput)}
+                    className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold shrink-0"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                  <span>Defanged URL preview: {secMessage.replace(/^http/i, 'hxxp').replace(/\./g, '[.]')}</span>
+                  <span>Length: {secMessage.length} chars</span>
+                </div>
               </div>
             )}
         </div>

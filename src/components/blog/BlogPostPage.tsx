@@ -46,7 +46,7 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
 
   if (!article) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-16 px-4 text-center space-y-4">
+      <div className="min-h-screen bg-transparent dark:bg-slate-950 py-16 px-4 text-center space-y-4">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Article Not Found</h1>
         <p className="text-sm text-slate-500">The requested article could not be located.</p>
         <button
@@ -115,7 +115,7 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({
   };
 
   return (
-    <article className="min-h-screen bg-slate-50/50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 transition-colors py-8 sm:py-12">
+    <article className="min-h-screen bg-transparent dark:bg-slate-950 text-slate-800 dark:text-slate-200 transition-colors py-8 sm:py-12">
       <SEOHead config={seoConfig} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">

@@ -36,7 +36,7 @@ export const Footer: React.FC<FooterProps> = ({
   );
 
   return (
-    <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 transition-colors pt-12 pb-8">
+    <footer className="border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 backdrop-blur-md transition-colors pt-12 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
           {/* Brand Col */}
@@ -149,11 +149,11 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li>
                 <a
-                  href="/tools/base64-encode"
+                  href="/tools/base64-encoder"
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/tools/base64-encode');
+                      window.history.pushState({}, '', '/tools/base64-encoder');
                       window.dispatchEvent(new PopStateEvent('popstate'));
                     }
                   }}
@@ -365,6 +365,13 @@ export const Footer: React.FC<FooterProps> = ({
             >
               Blog
             </a>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('toolstack_open_cookie_settings'))}
+              className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer uppercase"
+            >
+              Cookie Settings
+            </button>
             {onOpenHelp && (
               <button 
                 onClick={onOpenHelp} 

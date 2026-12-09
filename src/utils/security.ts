@@ -73,20 +73,24 @@ export function sanitizeSvg(rawSvg: string | null | undefined): string {
   svg = svg.replace(/<!DOCTYPE[\s\S]*?>/gi, '');
   svg = svg.replace(/<!ENTITY[\s\S]*?>/gi, '');
 
-  // 2. Remove script, foreignObject, object, embed, iframe, link, meta, style tags
+  // 2. Remove script, foreignObject, object, embed, iframe, link, meta, style, and SMIL animation tags
   svg = svg.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
   svg = svg.replace(/<foreignObject\b[^<]*(?:(?!<\/foreignObject>)<[^<]*)*<\/foreignObject>/gi, '');
   svg = svg.replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '');
   svg = svg.replace(/<embed\b[^>]*>/gi, '');
   svg = svg.replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '');
+  svg = svg.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
+  svg = svg.replace(/<animate[a-z]*\b[^>]*\/?>/gi, '');
+  svg = svg.replace(/<\/animate[a-z]*>/gi, '');
+  svg = svg.replace(/<set\b[^>]*\/?>/gi, '');
   svg = svg.replace(/<link\b[^>]*>/gi, '');
   svg = svg.replace(/<meta\b[^>]*>/gi, '');
 
   // 3. Remove inline event handlers (on[a-z]+ attributes, e.g. onload, onerror, onclick)
   svg = svg.replace(/\s+on[a-z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, '');
 
-  // 4. Remove javascript: in href or xlink:href attributes
-  svg = svg.replace(/(?:href|xlink:href)\s*=\s*["']?\s*javascript:[^"'>\s]*["']?/gi, 'href="#"');
+  // 4. Remove javascript:, vbscript:, and data: in href or xlink:href attributes
+  svg = svg.replace(/(?:href|xlink:href)\s*=\s*["']?\s*(?:javascript|vbscript|data):[^"'>\s]*["']?/gi, 'href="#"');
 
   // 5. Ensure root tag is <svg
   if (!/<svg\b/i.test(svg)) {

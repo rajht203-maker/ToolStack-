@@ -294,7 +294,7 @@ export const HOMEPAGE_FAQS = [
   },
   {
     question: 'What tool categories are available on ToolStack?',
-    answer: 'ToolStack features comprehensive utility suites including PDF Tools, Image Utilities, Developer Helpers, Financial Calculators, Unit Converters, Text Tools, Security Keys, and SEO Utilities.'
+    answer: `ToolStack organizes utilities across ${CATEGORIES.length} categories: PDF Tools, Image Tools, Text & Writing, Developer Tools, Financial Calculators, Unit Converters, Security Tools, SEO & Webmaster, Social Media, and AI Utilities.`
   }
 ];
 

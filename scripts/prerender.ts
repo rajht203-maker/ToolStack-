@@ -41,7 +41,8 @@ function writeStaticPage(
   description: string, 
   canonicalUrl: string, 
   bodyContent: string, 
-  jsonLd?: any[]
+  jsonLd?: any[],
+  indexable: boolean = true
 ) {
   const targetDir = path.join(distDir, subpath);
   fs.mkdirSync(targetDir, { recursive: true });
@@ -60,7 +61,9 @@ function writeStaticPage(
 
   // Inject canonical & robots meta tags
   const canonicalTag = `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`;
-  const robotsTag = `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`;
+  const robotsTag = indexable
+    ? `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`
+    : `<meta name="robots" content="noindex, follow" />`;
 
   let headInjections = `${canonicalTag}\n    ${robotsTag}`;
 
@@ -75,10 +78,10 @@ function writeStaticPage(
     pageHtml = pageHtml.replace('</head>', `    ${headInjections}\n  </head>`);
   }
 
-  // Pre-render content inside <div id="root">
+  // Pre-render content inside <div id="root"> with white + blue + pink light blend
   pageHtml = pageHtml.replace(
     '<div id="root"></div>',
-    `<div id="root">${bodyContent}</div>`
+    `<div id="root"><div style="min-height: 100vh; background: radial-gradient(circle at 12% 10%, rgba(147, 197, 253, 0.34), transparent 45%), radial-gradient(circle at 88% 12%, rgba(249, 168, 212, 0.30), transparent 45%), linear-gradient(135deg, #ffffff 0%, #eff6ff 48%, #fdf2f8 100%);">${bodyContent}</div></div>`
   );
 
   const outFile = path.join(targetDir, 'index.html');
@@ -98,7 +101,7 @@ function writeStaticPage(
 // Global Nav Header HTML
 function renderGlobalHeader(): string {
   return `
-  <header style="border-bottom: 1px solid #e2e8f0; background: #ffffff; padding: 12px 24px; position: sticky; top: 0; z-index: 50;">
+  <header style="border-bottom: 1px solid #e2e8f0; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); padding: 12px 24px; position: sticky; top: 0; z-index: 50;">
     <div style="max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
       <a href="/" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0f172a;">
         <img src="/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png" alt="ToolStack Logo" style="width: 36px; height: 36px; border-radius: 10px; object-fit: cover;" />
@@ -138,7 +141,7 @@ function renderGlobalFooter(): string {
           <li><a href="/tools/pdf-merge" style="color: #94a3b8; text-decoration: none;">Merge PDF Documents</a></li>
           <li><a href="/tools/pdf-compress" style="color: #94a3b8; text-decoration: none;">Compress PDF Files</a></li>
           <li><a href="/tools/image-compressor" style="color: #94a3b8; text-decoration: none;">Lossless Image Compressor</a></li>
-          <li><a href="/calculators/loan-emi" style="color: #94a3b8; text-decoration: none;">Loan EMI Calculator</a></li>
+          <li><a href="/calculators/emi-calculator" style="color: #94a3b8; text-decoration: none;">Loan EMI Calculator</a></li>
           <li><a href="/tools/json-formatter" style="color: #94a3b8; text-decoration: none;">JSON Validator &amp; Formatter</a></li>
           <li><a href="/tools/word-counter" style="color: #94a3b8; text-decoration: none;">Word &amp; Character Counter</a></li>
         </ul>
@@ -192,12 +195,15 @@ const indexableTools = INDEXABLE_TOOL_SLUGS.map(slug => TOOLS_DATA.find(t => t.s
 let homeToolCardsHtml = '';
 for (const tool of indexableTools) {
   const toolUrl = tool.category === 'calculator' ? `/calculators/${tool.slug}` : `/tools/${tool.slug}`;
+  const isNetworkTool = ['dns-lookup', 'ssl-checker', 'http-headers'].includes(tool.id);
+  const execMode = tool.category === 'ai' ? 'AI Assisted' : isNetworkTool ? 'Live Lookup' : 'Client-Side';
+  const execColor = tool.category === 'ai' ? '#4f46e5' : isNetworkTool ? '#0284c7' : '#10b981';
   homeToolCardsHtml += `
-    <article style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-col; justify-content: space-between;">
+    <article style="background: rgba(255, 255, 255, 0.9); border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between;">
       <div>
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
           <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; background: #e0e7ff; color: #4338ca; padding: 3px 10px; border-radius: 9999px;">${escapeHtml(tool.category)}</span>
-          <span style="font-size: 11px; color: #10b981; font-weight: 700;">Client-Side</span>
+          <span style="font-size: 11px; color: ${execColor}; font-weight: 700;">${execMode}</span>
         </div>
         <h3 style="font-size: 17px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">
           <a href="${toolUrl}" style="color: inherit; text-decoration: none;">${escapeHtml(tool.name)}</a>
@@ -252,18 +258,18 @@ const homepageBody = `
         <a href="/tools/pdf-merge" style="background: #f1f5f9; color: #334155; padding: 6px 14px; border-radius: 9999px; text-decoration: none; font-weight: 600;">PDF Merge</a>
         <a href="/tools/pdf-compress" style="background: #f1f5f9; color: #334155; padding: 6px 14px; border-radius: 9999px; text-decoration: none; font-weight: 600;">PDF Compress</a>
         <a href="/tools/image-compressor" style="background: #f1f5f9; color: #334155; padding: 6px 14px; border-radius: 9999px; text-decoration: none; font-weight: 600;">Image Compressor</a>
-        <a href="/calculators/loan-emi" style="background: #f1f5f9; color: #334155; padding: 6px 14px; border-radius: 9999px; text-decoration: none; font-weight: 600;">Loan EMI Calculator</a>
+        <a href="/calculators/emi-calculator" style="background: #f1f5f9; color: #334155; padding: 6px 14px; border-radius: 9999px; text-decoration: none; font-weight: 600;">Loan EMI Calculator</a>
         <a href="/tools/json-formatter" style="background: #f1f5f9; color: #334155; padding: 6px 14px; border-radius: 9999px; text-decoration: none; font-weight: 600;">JSON Formatter</a>
         <a href="/tools/word-counter" style="background: #f1f5f9; color: #334155; padding: 6px 14px; border-radius: 9999px; text-decoration: none; font-weight: 600;">Word Counter</a>
       </div>
     </section>
 
-    <!-- Top 40 Popular Online Tools Section -->
+    <!-- Featured Popular Online Tools Section -->
     <section style="margin-bottom: 56px;">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; border-bottom: 2px solid #f1f5f9; padding-bottom: 12px;">
         <div>
-          <h2 style="font-size: 26px; font-weight: 900; color: #0f172a; margin: 0 0 4px 0;">Top 40 Popular Online Tools</h2>
-          <p style="font-size: 14px; color: #64748b; margin: 0;">Featured high-speed in-browser utilities with zero setup required.</p>
+          <h2 style="font-size: 26px; font-weight: 900; color: #0f172a; margin: 0 0 4px 0;">Featured ${indexableTools.length} Popular Online Tools</h2>
+          <p style="font-size: 14px; color: #64748b; margin: 0;">Explore highlighted browser-first utilities from our ${TOOLS_DATA.length}-tool catalog across ${CATEGORIES.length} categories.</p>
         </div>
       </div>
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
@@ -287,14 +293,14 @@ const homepageBody = `
         <div>
           <h3 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">Browser-First &amp; Transparent</h3>
           <p style="font-size: 13px; color: #64748b; line-height: 1.6; margin: 0;">
-            Document and media conversions, code formatters, and calculators execute directly inside your browser using HTML5 Canvas, Web Crypto, and WebAssembly. Explicitly marked AI and network diagnostic tools perform on-demand queries without storing your files.
+            Document and media conversions, code formatters, and calculators execute directly inside your browser using PDF-Lib, HTML5 Canvas, and Web Crypto APIs. Explicitly marked AI and network diagnostic tools perform on-demand queries without storing your files.
           </p>
         </div>
 
         <div>
-          <h3 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">Six Essential Tool Suites</h3>
+          <h3 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">${CATEGORIES.length} Specialized Tool Categories</h3>
           <p style="font-size: 13px; color: #64748b; line-height: 1.6; margin: 0;">
-            Our suite covers essential digital tasks: PDF tools (merge, split, compress, watermark, rotate), Image tools (lossless compression, format converter, resizer, crop), Developer tools (JSON validator, Base64 encoder, UUID generator, diff checker), Text tools (word counter, case converter, slug generator), and Financial calculators (Loan EMI, Compound Interest, GST, BMI).
+            ToolStack organizes ${TOOLS_DATA.length} active utilities into ${CATEGORIES.length} categories: PDF Tools, Image Tools, Text &amp; Writing, Developer Tools, Financial Calculators, Unit Converters, Security Keys, SEO &amp; Webmaster, Social Media, and AI Utilities.
           </p>
         </div>
 
@@ -418,15 +424,21 @@ for (const slug of INDEXABLE_TOOL_SLUGS) {
         </p>
       </header>
 
-      <!-- Interactive Tool Workspace Placeholder -->
-      <section style="background: #ffffff; border: 2px dashed #cbd5e1; border-radius: 20px; padding: 40px 24px; text-align: center; margin-bottom: 40px; box-shadow: 0 2px 4px rgba(0,0,0,0.03);">
-        <div style="max-width: 500px; margin: 0 auto;">
-          <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">Start using ${escapeHtml(tool.name)}</h2>
-          <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
-            Fast, secure, and private. Drag and drop your file or enter input below to begin processing instantly in your browser.
+      <!-- Pre-rendered Tool Summary & Interactive Prompt -->
+      <section style="background: rgba(255, 255, 255, 0.92); border: 1px solid #cbd5e1; border-radius: 20px; padding: 32px 24px; margin-bottom: 40px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);">
+        <div style="max-width: 720px; margin: 0 auto;">
+          <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0;">${escapeHtml(tool.name)} Workspace Overview</h2>
+          <p style="font-size: 14px; color: #475569; margin: 0 0 16px 0; line-height: 1.6;">
+            ${escapeHtml(content.inDepthOverview)}
           </p>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; font-size: 14px; color: #475569;">
-            Interactive tool workspace loading... If JavaScript is disabled, please enable it to use live file manipulation.
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; font-size: 13px; color: #334155; text-align: left; line-height: 1.6;">
+            <strong>Quick-Start Workflow:</strong>
+            <ol style="margin: 8px 0 0 0; padding-left: 18px;">
+              ${content.stepByStepGuide.slice(0, 3).map(step => `<li>${escapeHtml(step)}</li>`).join('')}
+            </ol>
+            <p style="margin: 10px 0 0 0; color: #64748b; font-size: 12px;">
+              Enable JavaScript in your browser to use the interactive controls for ${escapeHtml(tool.name)}.
+            </p>
           </div>
         </div>
       </section>
@@ -546,22 +558,22 @@ for (const slug of INDEXABLE_TOOL_SLUGS) {
     }
   ];
 
-  // 1. Canonical subpath (e.g. tools/pdf-merge or calculators/loan-emi)
-  writeStaticPage(canonicalSubpath, toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd);
+  // 1. Canonical subpath (e.g. tools/pdf-merge or calculators/emi-calculator)
+  writeStaticPage(canonicalSubpath, toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd, true);
 
-  // 2. Also write direct slug for backwards compatibility (e.g. /pdf-merge)
-  writeStaticPage(tool.slug, toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd);
+  // 2. Also write direct slug for backwards compatibility (noindex so search engines consolidate on canonical)
+  writeStaticPage(tool.slug, toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd, false);
 
-  // 3. If category is calculator, also write tools/slug; if tools, also write calculators/slug if needed
+  // 3. If category is calculator, also write tools/slug alias with noindex
   if (tool.category === 'calculator') {
-    writeStaticPage(`tools/${tool.slug}`, toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd);
+    writeStaticPage(`tools/${tool.slug}`, toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd, false);
   }
 
-  // Support loan-emi alias for emi-calculator
+  // Support loan-emi alias for emi-calculator (noindex so canonical remains /calculators/emi-calculator)
   if (tool.slug === 'emi-calculator') {
-    writeStaticPage('calculators/loan-emi', toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd);
-    writeStaticPage('tools/loan-emi', toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd);
-    writeStaticPage('loan-emi', toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd);
+    writeStaticPage('calculators/loan-emi', toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd, false);
+    writeStaticPage('tools/loan-emi', toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd, false);
+    writeStaticPage('loan-emi', toolTitle, toolDesc, canonicalUrl, toolBody, toolJsonLd, false);
   }
 }
 
@@ -795,7 +807,7 @@ writeStaticPage(
 
     <h2 style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 32px 0 12px 0;">Browser-First Architecture</h2>
     <p style="font-size: 14px; color: #475569; margin-bottom: 16px;">
-      Core PDF, image, formatting, hashing, and calculator utilities leverage WebAssembly, HTML5 Canvas, and Web Cryptography so uploaded files stay in browser memory.
+      Core PDF, image, formatting, hashing, and calculator utilities leverage PDF-Lib, HTML5 Canvas, and Web Cryptography so uploaded files stay in browser memory.
     </p>
     <p style="font-size: 14px; color: #475569; margin-bottom: 16px;">
       Explicitly labeled AI tools and live network diagnostics (SSL Certificate Checker, HTTP Header Inspector, and DNS Lookup) perform on-demand queries over encrypted APIs without archiving user files.

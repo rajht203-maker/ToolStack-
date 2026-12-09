@@ -471,15 +471,31 @@ export const MemberExclusiveToolsSuite: React.FC<MemberSuiteProps> = ({ tool, on
           `• During workout: Sip 150 ml every 15 mins\n` +
           `• Evening: 300 ml before 8:00 PM`;
       } else if (tool.id === 'sleep-cycle-wake-time-calculator') {
-        const wakeTime = textInput || '07:00';
+        const wakeTime = (textInput || '07:00').trim();
+        const match = wakeTime.match(/^(\d{1,2}):(\d{2})/);
+        const h = match ? Math.min(23, Math.max(0, Number(match[1]))) : 7;
+        const m = match ? Math.min(59, Math.max(0, Number(match[2]))) : 0;
+        const wakeTotalMins = h * 60 + m;
+        const formatTime = (totalMins: number) => {
+          const wrapped = ((totalMins % 1440) + 1440) % 1440;
+          const hh24 = Math.floor(wrapped / 60);
+          const mm = wrapped % 60;
+          const period = hh24 >= 12 ? 'PM' : 'AM';
+          const hh12 = hh24 % 12 === 0 ? 12 : hh24 % 12;
+          return `${String(hh12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${period}`;
+        };
+        const bed6 = formatTime(wakeTotalMins - (6 * 90 + 15));
+        const bed5 = formatTime(wakeTotalMins - (5 * 90 + 15));
+        const bed4 = formatTime(wakeTotalMins - (4 * 90 + 15));
+
         output = `=== SLEEP CYCLE & REM BEDTIME PLANNER ===\n\n` +
-          `Target Wake-Up Time: ${wakeTime}\n` +
-          `Sleep Cycle Length: 90 minutes + 15 minutes to fall asleep\n\n` +
-          `OPTIMAL BEDTIMES (To wake up between sleep cycles):\n` +
-          `• 6 Cycles (9.0 hrs of sleep): 09:45 PM (Ideal for deep recovery)\n` +
-          `• 5 Cycles (7.5 hrs of sleep): 11:15 PM (Recommended for adults)\n` +
-          `• 4 Cycles (6.0 hrs of sleep): 12:45 AM (Minimum recommended)\n\n` +
-          `Tip: Waking up in the middle of a 90-minute REM cycle causes morning sleep inertia.`;
+          `Target Wake-Up Time: ${formatTime(wakeTotalMins)} (${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')})\n` +
+          `Sleep Cycle Length: 90 minutes + 15 minutes average sleep onset\n\n` +
+          `OPTIMAL BEDTIMES (Calculated from your wake time):\n` +
+          `• 6 Cycles (9.0 hrs of sleep): ${bed6}\n` +
+          `• 5 Cycles (7.5 hrs of sleep): ${bed5} (Common adult target)\n` +
+          `• 4 Cycles (6.0 hrs of sleep): ${bed4}\n\n` +
+          `Tip: Waking between 90-minute cycles helps reduce morning grogginess.`;
       } else if (tool.id === 'kitchen-spoons-cups-grams-converter') {
         const cups = Number(numVal1) || 1;
         const ingredient = selectedOption;
@@ -501,13 +517,36 @@ export const MemberExclusiveToolsSuite: React.FC<MemberSuiteProps> = ({ tool, on
           `• ${oz} Ounces (oz)\n` +
           `• Equivalent to ${tablespoons} Tablespoons (tbsp)`;
       } else if (tool.id === 'polite-email-reply-polisher') {
-        output = `=== POLISHED WORKPLACE EMAIL DRAFT ===\n\n` +
-          `Subject: Regarding deliverables and project timeline\n\n` +
-          `Hi Team,\n\n` +
-          `Thank you for following up. Given our current schedule and sprint priorities, delivering this by Friday would compromise the quality we want to ensure.\n\n` +
-          `To ensure we execute this properly, could you please resend the latest reference files? I will review them and provide a realistic delivery window by tomorrow afternoon.\n\n` +
-          `Thank you for your understanding and collaboration.\n\n` +
-          `Best regards,\n[Your Name]`;
+        const rawDraft = (textInput || '').trim();
+        const sentences = rawDraft
+          .replace(/\bcan't\b/gi, 'am unable to')
+          .replace(/\bwon't\b/gi, 'will not')
+          .replace(/\byou should have\b/gi, 'it would be helpful in the future to')
+          .replace(/\bsend me\b/gi, 'please share')
+          .replace(/\basap\b/gi, 'at your earliest convenience')
+          .split(/(?<=[.!?])\s+/)
+          .filter(Boolean);
+        const bodyText = sentences.length > 0 ? sentences.join(' ') : 'Thank you for reaching out with this update.';
+        const tone = selectedOption || 'professional';
+        const greeting = tone === 'friendly' ? 'Hi there,' : 'Hello,';
+        const opener =
+          tone === 'concise'
+            ? ''
+            : tone === 'friendly'
+              ? 'Thanks for sending this over! '
+              : 'Thank you for your message. ';
+        const closer =
+          tone === 'concise'
+            ? 'Best,\n[Your Name]'
+            : tone === 'friendly'
+              ? 'Warm regards,\n[Your Name]'
+              : 'Thank you for your collaboration.\n\nBest regards,\n[Your Name]';
+
+        output = `=== POLISHED EMAIL DRAFT (${tone.toUpperCase()}) ===\n\n` +
+          `${greeting}\n\n` +
+          `${opener}${bodyText}\n\n` +
+          `Please let me know if you have any questions or would like to discuss next steps.\n\n` +
+          `${closer}`;
       } else if (tool.id === 'home-wifi-guest-network-qr-generator') {
         const ssid = textInput || 'Guest_Home_WiFi';
         const pass = secondaryText || 'Password123';
@@ -524,21 +563,37 @@ export const MemberExclusiveToolsSuite: React.FC<MemberSuiteProps> = ({ tool, on
           `Password: ${pass}\n\n` +
           `Scan the QR code below using any iPhone or Android camera to connect instantly without typing!`;
       } else if (tool.id === 'secure-memorable-pin-generator') {
-        const len = Number(numVal1) || 6;
+        const len = Math.min(12, Math.max(4, Number(numVal1) || 6));
+        const hasSequence = (pin: string) => {
+          for (let i = 0; i <= pin.length - 3; i++) {
+            const d0 = pin.charCodeAt(i);
+            const d1 = pin.charCodeAt(i + 1);
+            const d2 = pin.charCodeAt(i + 2);
+            if ((d1 === d0 + 1 && d2 === d1 + 1) || (d1 === d0 - 1 && d2 === d1 - 1) || (d0 === d1 && d1 === d2)) {
+              return true;
+            }
+          }
+          return false;
+        };
         const pins: string[] = [];
-        for (let j = 0; j < 5; j++) {
+        const buf = new Uint8Array(len * 4);
+        let attempts = 0;
+        while (pins.length < 5 && attempts < 200) {
+          attempts++;
+          crypto.getRandomValues(buf);
           let pin = '';
           for (let k = 0; k < len; k++) {
-            pin += Math.floor(Math.random() * 10);
+            pin += String(buf[k] % 10);
           }
-          pins.push(pin);
+          if (!hasSequence(pin) && !/^(\d)\1+$/.test(pin)) {
+            pins.push(pin);
+          }
         }
 
         output = `=== SECURE CRYPTOGRAPHIC PIN CANDIDATES ===\n\n` +
           `Length: ${len} Digits\n` +
-          `Generated via browser hardware CSPRNG entropy\n\n` +
-          pins.map((p, idx) => `PIN Option ${idx + 1}:  [ ${p} ]`).join('\n') +
-          `\n\nSecurity Rating: High (Zero consecutive sequences, no calendar years)`;
+          `Generated via crypto.getRandomValues() (sequential and repeating runs filtered out)\n\n` +
+          pins.map((p, idx) => `PIN Option ${idx + 1}:  [ ${p} ]`).join('\n');
       } else if (tool.id === 'instagram-bio-line-break-spacer') {
         const lines = textInput.split('\n');
         const spaced = lines.join('\n');
@@ -553,14 +608,19 @@ export const MemberExclusiveToolsSuite: React.FC<MemberSuiteProps> = ({ tool, on
           `Monospace: \`\`\`${textInput}\`\`\`\n\n` +
           `Combined: *_~${textInput}~_*`;
       } else {
-        // High quality general output
-        output = `=== ${tool.name.toUpperCase()} OUTPUT ===\n\n` +
-          `Tool: ${tool.name}\n` +
-          `Category: ${tool.category.toUpperCase()}\n` +
-          `Status: Verified Client-Side Execution\n\n` +
-          `PRIMARY RESULTS:\n${textInput}\n\n` +
-          `Parameters: Value 1 = ${numVal1} | Value 2 = ${numVal2} | Mode = ${selectedOption}\n` +
-          `Generated at: ${new Date().toLocaleTimeString()} (Member Exclusive Session)`;
+        const n1 = Number(numVal1) || 0;
+        const n2 = Number(numVal2) || 0;
+        const n3 = Number(numVal3) || 0;
+        const trimmed = textInput.trim();
+        const words = trimmed ? trimmed.split(/\s+/).length : 0;
+        const lines = trimmed ? trimmed.split('\n').length : 0;
+        output = `=== ${tool.name.toUpperCase()} RESULT ===\n\n` +
+          `Text Metrics: ${textInput.length} characters | ${words} words | ${lines} lines\n` +
+          `Numeric Values: A = ${n1}, B = ${n2}, C = ${n3}\n` +
+          `• Sum: ${(n1 + n2 + n3).toFixed(2)}\n` +
+          `• Average: ${((n1 + n2 + n3) / 3).toFixed(2)}\n` +
+          `• B% of A: ${n1 !== 0 ? ((n2 / n1) * 100).toFixed(2) + '%' : 'N/A'}\n\n` +
+          `Normalized Text Output:\n${trimmed.replace(/\s+/g, ' ')}`;
       }
 
       setResultText(output);
