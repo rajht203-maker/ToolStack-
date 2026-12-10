@@ -1,5 +1,4 @@
-import React from 'react';
-import { Helmet } from 'react-helmet-async';
+import React, { useEffect, useMemo } from 'react';
 import { ToolItem } from '../../types';
 import { getCompleteToolSEO } from '../../utils/toolSEOData';
 import { getSiteOrigin } from '../../utils/seoConfig';
@@ -11,117 +10,144 @@ interface ToolHelmetSEOProps {
   allTools: ToolItem[];
 }
 
+function upsertMetaTag(attributeName: 'name' | 'property', attributeValue: string, content: string) {
+  if (typeof document === 'undefined') return;
+  let element = document.querySelector(`meta[${attributeName}="${attributeValue}"]`);
+  if (!element) {
+    element = document.createElement('meta');
+    element.setAttribute(attributeName, attributeValue);
+    document.head.appendChild(element);
+  }
+  element.setAttribute('content', content);
+}
+
+function upsertLinkTag(rel: string, href: string) {
+  if (typeof document === 'undefined') return;
+  let element = document.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null;
+  if (!element) {
+    element = document.createElement('link');
+    element.setAttribute('rel', rel);
+    document.head.appendChild(element);
+  }
+  element.setAttribute('href', href);
+}
+
 export const ToolHelmetSEO: React.FC<ToolHelmetSEOProps> = ({ tool, allTools }) => {
-  const origin = getSiteOrigin();
-  const seo = getCompleteToolSEO(tool, allTools, origin);
-  const ogImage = `${origin}/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png`;
-  const isIndexable = isToolIndexable(tool.slug) || isToolIndexable(tool.id);
-  const customContent = getTopToolContent(tool.slug) || getTopToolContent(tool.id);
+  const headData = useMemo(() => {
+    const origin = getSiteOrigin();
+    const seo = getCompleteToolSEO(tool, allTools, origin);
+    const ogImage = `${origin}/assets/aistudio/file_00000000a1d88210ae689b8714896387_9dffed8b.png`;
+    const isIndexable = isToolIndexable(tool.slug) || isToolIndexable(tool.id);
+    const customContent = getTopToolContent(tool.slug) || getTopToolContent(tool.id);
 
-  // If indexable, robots allow indexing; otherwise explicitly "noindex, follow"
-  const robotsDirective = isIndexable
-    ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
-    : 'noindex, follow';
+    const robotsDirective = isIndexable
+      ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+      : 'noindex, follow';
 
-  // Construct high-value Schema.org JSON-LD structures
-  const softwareAppSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: tool.name,
-    operatingSystem: 'All (Web Browser)',
-    applicationCategory: tool.category === 'calculator' ? 'FinanceApplication' : 'UtilitiesApplication',
-    description: seo.description,
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD'
-    },
-    url: seo.canonicalUrl
-  };
-
-  // Build FAQPage schema if FAQs exist
-  const activeFaqs = customContent?.faqs || seo.faqs;
-  const faqSchema = activeFaqs && activeFaqs.length > 0 ? {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: activeFaqs.map(f => ({
-      '@type': 'Question',
-      name: f.question,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: f.answer
-      }
-    }))
-  } : null;
-
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: `${origin}/`
+    const softwareAppSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: tool.name,
+      operatingSystem: 'All (Web Browser)',
+      applicationCategory: tool.category === 'calculator' ? 'FinanceApplication' : 'UtilitiesApplication',
+      description: seo.description,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD'
       },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: tool.category.toUpperCase(),
-        item: `${origin}/category/${tool.category}`
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: tool.name,
-        item: seo.canonicalUrl
-      }
-    ]
-  };
+      url: seo.canonicalUrl
+    };
 
-  return (
-    <Helmet>
-      {/* 1. Unique Title (max 60 chars) */}
-      <title>{seo.title}</title>
+    const activeFaqs = customContent?.faqs || seo.faqs;
+    const faqSchema = activeFaqs && activeFaqs.length > 0 ? {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: activeFaqs.map(f => ({
+        '@type': 'Question',
+        name: f.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: f.answer
+        }
+      }))
+    } : null;
 
-      {/* 2. Unique Meta Description (max 155 chars) */}
-      <meta name="description" content={seo.description} />
+    const breadcrumbSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: `${origin}/`
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: tool.category.toUpperCase(),
+          item: `${origin}/category/${tool.category}`
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: tool.name,
+          item: seo.canonicalUrl
+        }
+      ]
+    };
 
-      {/* 3. Canonical URL */}
-      <link rel="canonical" href={seo.canonicalUrl} />
+    const schemas = [breadcrumbSchema, softwareAppSchema, ...(faqSchema ? [faqSchema] : [])];
 
-      {/* 4. Indexing Robots Directive (Indexable vs Noindex, Follow) */}
-      <meta name="robots" content={robotsDirective} />
-      <meta name="googlebot" content={robotsDirective} />
+    return {
+      seo,
+      ogImage,
+      robotsDirective,
+      schemas
+    };
+  }, [tool, allTools]);
 
-      {/* 5. OpenGraph Tags */}
-      <meta property="og:type" content="website" />
-      <meta property="og:site_name" content="ToolStack" />
-      <meta property="og:title" content={seo.title} />
-      <meta property="og:description" content={seo.description} />
-      <meta property="og:url" content={seo.canonicalUrl} />
-      <meta property="og:image" content={ogImage} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
 
-      {/* 6. Twitter / X Cards */}
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={seo.title} />
-      <meta name="twitter:description" content={seo.description} />
-      <meta name="twitter:image" content={ogImage} />
+    const { seo, ogImage, robotsDirective, schemas } = headData;
 
-      {/* 7. JSON-LD Structured Data */}
-      <script type="application/ld+json">
-        {JSON.stringify(breadcrumbSchema)}
-      </script>
-      <script type="application/ld+json">
-        {JSON.stringify(softwareAppSchema)}
-      </script>
-      {faqSchema && (
-        <script type="application/ld+json">
-          {JSON.stringify(faqSchema)}
-        </script>
-      )}
-    </Helmet>
-  );
+    document.title = seo.title;
+
+    upsertMetaTag('name', 'description', seo.description);
+    upsertLinkTag('canonical', seo.canonicalUrl);
+    upsertMetaTag('name', 'robots', robotsDirective);
+    upsertMetaTag('name', 'googlebot', robotsDirective);
+
+    upsertMetaTag('property', 'og:type', 'website');
+    upsertMetaTag('property', 'og:site_name', 'ToolStack');
+    upsertMetaTag('property', 'og:title', seo.title);
+    upsertMetaTag('property', 'og:description', seo.description);
+    upsertMetaTag('property', 'og:url', seo.canonicalUrl);
+    upsertMetaTag('property', 'og:image', ogImage);
+    upsertMetaTag('property', 'og:image:width', '1200');
+    upsertMetaTag('property', 'og:image:height', '630');
+
+    upsertMetaTag('name', 'twitter:card', 'summary_large_image');
+    upsertMetaTag('name', 'twitter:title', seo.title);
+    upsertMetaTag('name', 'twitter:description', seo.description);
+    upsertMetaTag('name', 'twitter:image', ogImage);
+
+    document.querySelectorAll('script[data-schema="toolstack-tool-seo"]').forEach(el => el.remove());
+
+    schemas.forEach((schemaObj) => {
+      const script = document.createElement('script');
+      script.type = 'application/ld+json';
+      script.setAttribute('data-schema', 'toolstack-tool-seo');
+      script.textContent = JSON.stringify(schemaObj).replace(/</g, '\\u003c');
+      document.head.appendChild(script);
+    });
+
+    return () => {
+      document.querySelectorAll('script[data-schema="toolstack-tool-seo"]').forEach(el => el.remove());
+    };
+  }, [headData]);
+
+  return null;
 };

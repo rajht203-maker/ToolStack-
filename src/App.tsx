@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
-import { HelmetProvider } from 'react-helmet-async';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { ToolsProvider, useTools } from './context/ToolsContext';
@@ -54,26 +53,14 @@ function AppContent() {
   const location = useLocation();
   const { isThemeModalOpen, closeThemeModal, openThemeModal } = useTheme();
   const { isAdmin, user, loading: authLoading } = useAuth();
-  const { tools, categories, getToolBySlug: getToolBySlugDynamic, disabledTools } = useTools();
-  const [activeTool, setActiveTool] = useState<ToolItem | null>(null);
-  const [notFoundSlug, setNotFoundSlug] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const { tools, categories, getToolBySlug: getToolBySlugDynamic } = useTools();
   const [memberOnlyFilter, setMemberOnlyFilter] = useState<boolean>(false);
   const [searchModalOpen, setSearchModalOpen] = useState<boolean>(false);
   const [favoritesDrawerOpen, setFavoritesDrawerOpen] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [userProfileModalOpen, setUserProfileModalOpen] = useState<boolean>(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState<boolean>(false);
-  const [adminPanelOpen, setAdminPanelOpen] = useState<boolean>(false);
   const [dashboardOpen, setDashboardOpen] = useState<boolean>(false);
-  const [privacyPolicyOpen, setPrivacyPolicyOpen] = useState<boolean>(false);
-  const [aboutOpen, setAboutOpen] = useState<boolean>(false);
-  const [contactOpen, setContactOpen] = useState<boolean>(false);
-  const [termsOpen, setTermsOpen] = useState<boolean>(false);
-  const [disclaimerOpen, setDisclaimerOpen] = useState<boolean>(false);
-  const [blogListOpen, setBlogListOpen] = useState<boolean>(false);
-  const [activeBlogSlug, setActiveBlogSlug] = useState<string | null>(null);
-  const [isAdsTxt, setIsAdsTxt] = useState<boolean>(false);
   const [showBanner, setShowBanner] = useState<boolean>(true);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -119,244 +106,175 @@ function AppContent() {
     });
   };
 
-  // Helper to detect repository base path when hosted on GitHub Pages (e.g. /my-repo)
-  const getBasePath = useCallback((): string => {
-    if (typeof window === 'undefined') return '';
-    const isGitHubPages = window.location.hostname.endsWith('github.io');
-    if (isGitHubPages) {
-      const segments = window.location.pathname.split('/').filter(Boolean);
-      if (segments.length > 0) {
-        const first = segments[0];
-        if (first !== 'tools' && first !== 'calculators' && first !== 'admin') {
-          return `/${first}`;
-        }
+  type RouteView =
+    | { type: 'home'; selectedCategory: string | null; canonicalPath?: string }
+    | { type: 'tool'; tool: ToolItem; canonicalPath: string }
+    | { type: 'notFound'; slug: string; canonicalPath?: string }
+    | { type: 'about'; canonicalPath?: string }
+    | { type: 'contact'; canonicalPath?: string }
+    | { type: 'terms'; canonicalPath?: string }
+    | { type: 'disclaimer'; canonicalPath?: string }
+    | { type: 'blogList'; canonicalPath?: string }
+    | { type: 'blogPost'; slug: string; canonicalPath?: string }
+    | { type: 'privacy'; canonicalPath?: string }
+    | { type: 'admin'; canonicalPath?: string }
+    | { type: 'adsTxt'; canonicalPath?: string };
+
+  // Single source of truth: derive current view strictly from React Router location
+  const routeView = useMemo<RouteView>(() => {
+    const pathname = location.pathname;
+    const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    const searchParams = new URLSearchParams(location.search);
+    const hash = location.hash.replace(/^#\/?/, '');
+    const pParam = searchParams.get('p');
+
+    if (cleanPath === '/ads.txt' || searchParams.get('p') === 'ads.txt' || (cleanPath === '/' && hash === 'ads.txt')) {
+      return { type: 'adsTxt' };
+    }
+
+    if (cleanPath === '/about' || searchParams.get('page') === 'about' || (cleanPath === '/' && hash === 'about')) {
+      return { type: 'about', canonicalPath: '/about' };
+    }
+
+    if (cleanPath === '/contact' || searchParams.get('page') === 'contact' || (cleanPath === '/' && hash === 'contact')) {
+      return { type: 'contact', canonicalPath: '/contact' };
+    }
+
+    if (cleanPath === '/terms' || searchParams.get('page') === 'terms' || (cleanPath === '/' && hash === 'terms')) {
+      return { type: 'terms', canonicalPath: '/terms' };
+    }
+
+    if (cleanPath === '/disclaimer' || searchParams.get('page') === 'disclaimer' || (cleanPath === '/' && hash === 'disclaimer')) {
+      return { type: 'disclaimer', canonicalPath: '/disclaimer' };
+    }
+
+    if (cleanPath.startsWith('/blog/') || searchParams.get('blog')) {
+      const match = cleanPath.match(/\/blog\/([^/?#]+)/);
+      const slug = match ? match[1] : searchParams.get('blog');
+      if (slug) {
+        return { type: 'blogPost', slug, canonicalPath: `/blog/${slug}` };
       }
     }
-    return '';
-  }, []);
 
-  // Route resolver: parses pathname, search params, direct tool slugs (e.g. /compress-pdf)
-  const resolveRoute = useCallback(() => {
-    const pathname = location.pathname;
-    const searchParams = new URLSearchParams(location.search);
-    const hash = window.location.hash.replace(/^#\/?/, '');
+    if (cleanPath === '/blog' || searchParams.get('page') === 'blog' || (cleanPath === '/' && hash === 'blog')) {
+      return { type: 'blogList', canonicalPath: '/blog' };
+    }
 
-    // Check if redirected from GitHub Pages 404.html via ?p=...
-    const pParam = searchParams.get('p');
-    let toolSlug = searchParams.get('tool') || hash;
+    if (cleanPath === '/calculators') {
+      return { type: 'home', selectedCategory: 'calculator' };
+    }
 
+    if (cleanPath === '/tools') {
+      return { type: 'home', selectedCategory: null };
+    }
+
+    const catMatch = cleanPath.match(/\/category\/([^/?#]+)/) || (pParam && pParam.match(/category\/([^/?#]+)/));
+    if (catMatch && catMatch[1]) {
+      const catId = catMatch[1];
+      if (categories.some(c => c.id === catId)) {
+        return { type: 'home', selectedCategory: catId, canonicalPath: `/category/${catId}` };
+      }
+    }
+
+    if (cleanPath.includes('/admin') || searchParams.get('admin') === 'true' || (pParam && pParam.includes('admin'))) {
+      return { type: 'admin', canonicalPath: '/admin' };
+    }
+
+    if (
+      cleanPath.includes('/privacy-policy') ||
+      cleanPath === '/privacy' ||
+      searchParams.get('page') === 'privacy-policy' ||
+      searchParams.get('page') === 'privacy' ||
+      (cleanPath === '/' && hash === 'privacy-policy') ||
+      (pParam && pParam.includes('privacy-policy'))
+    ) {
+      return { type: 'privacy', canonicalPath: '/privacy-policy' };
+    }
+
+    const isDashboardPath =
+      cleanPath.includes('/dashboard') ||
+      cleanPath.includes('/my-hub');
+    if (isDashboardPath) {
+      return { type: 'home', selectedCategory: null };
+    }
+
+    let toolSlug = searchParams.get('tool') || '';
     if (!toolSlug && pParam) {
       const pMatch = pParam.match(/(?:tools|calculators)\/([^/?#]+)/);
       if (pMatch && pMatch[1]) {
         toolSlug = pMatch[1];
       }
     }
-
     if (!toolSlug) {
-      // Check /tools/[slug] or /calculators/[slug] in pathname
-      const toolMatch = pathname.match(/(?:tools|calculators)\/([^/?#]+)/);
+      const toolMatch = cleanPath.match(/(?:tools|calculators)\/([^/?#]+)/);
       if (toolMatch && toolMatch[1]) {
         toolSlug = toolMatch[1];
       }
     }
-
-    const resetAllViews = () => {
-      setAboutOpen(false);
-      setContactOpen(false);
-      setTermsOpen(false);
-      setDisclaimerOpen(false);
-      setBlogListOpen(false);
-      setActiveBlogSlug(null);
-      setPrivacyPolicyOpen(false);
-      setAdminPanelOpen(false);
-      setDashboardOpen(false);
-      setIsAdsTxt(false);
-    };
-
-    // Check compliance and informational pages
-    if (pathname === '/about' || searchParams.get('page') === 'about' || hash === 'about') {
-      resetAllViews();
-      setAboutOpen(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-
-    if (pathname === '/contact' || searchParams.get('page') === 'contact' || hash === 'contact') {
-      resetAllViews();
-      setContactOpen(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-
-    if (pathname === '/terms' || searchParams.get('page') === 'terms' || hash === 'terms') {
-      resetAllViews();
-      setTermsOpen(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-
-    if (pathname === '/disclaimer' || searchParams.get('page') === 'disclaimer' || hash === 'disclaimer') {
-      resetAllViews();
-      setDisclaimerOpen(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-
-    // Check blog routes
-    if (pathname.startsWith('/blog/') || searchParams.get('blog')) {
-      const match = pathname.match(/\/blog\/([^/?#]+)/);
-      const slug = match ? match[1] : searchParams.get('blog');
-      if (slug) {
-        resetAllViews();
-        setActiveBlogSlug(slug);
-        setActiveTool(null);
-        setNotFoundSlug(null);
-        setSelectedCategory(null);
-        return;
-      }
-    }
-
-    if (pathname === '/blog' || searchParams.get('page') === 'blog' || hash === 'blog') {
-      resetAllViews();
-      setBlogListOpen(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-
-    // Calculators hub shortcut
-    if (pathname === '/calculators') {
-      resetAllViews();
-      setSelectedCategory('calculator');
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      return;
-    }
-
-    // Tools hub shortcut
-    if (pathname === '/tools') {
-      resetAllViews();
-      setSelectedCategory(null);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      return;
-    }
-
-    // Check category route: /category/[catId]
-    const catMatch = pathname.match(/\/category\/([^/?#]+)/) || (pParam && pParam.match(/category\/([^/?#]+)/));
-    if (catMatch && catMatch[1]) {
-      const catId = catMatch[1];
-      if (categories.some(c => c.id === catId)) {
-        resetAllViews();
-        setSelectedCategory(catId);
-        setActiveTool(null);
-        setNotFoundSlug(null);
-        return;
-      }
-    }
-
-    const isDashboardRoute = pathname.includes('/dashboard') || 
-                             pathname.includes('/my-hub') || 
-                             searchParams.get('tab') === 'dashboard' || 
-                             searchParams.get('page') === 'dashboard' || 
-                             hash === 'dashboard';
-    if (isDashboardRoute) {
-      resetAllViews();
-      setDashboardOpen(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-
-    const isAdminRoute = pathname.includes('/admin') || 
-                         searchParams.get('admin') === 'true' || 
-                         (pParam && pParam.includes('admin'));
-    if (isAdminRoute) {
-      resetAllViews();
-      setAdminPanelOpen(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-
-    const isPrivacyPolicy = pathname.includes('/privacy-policy') || 
-                            pathname === '/privacy' ||
-                            searchParams.get('page') === 'privacy-policy' || 
-                            searchParams.get('page') === 'privacy' ||
-                            hash === 'privacy-policy' ||
-                            (pParam && pParam.includes('privacy-policy'));
-    if (isPrivacyPolicy) {
-      resetAllViews();
-      setPrivacyPolicyOpen(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-
-    const isAdsTxtRoute = pathname.endsWith('/ads.txt') || 
-                          pathname === '/ads.txt' ||
-                          searchParams.get('p') === 'ads.txt' || 
-                          hash === 'ads.txt';
-    if (isAdsTxtRoute) {
-      resetAllViews();
-      setIsAdsTxt(true);
-      setActiveTool(null);
-      setNotFoundSlug(null);
-      setSelectedCategory(null);
-      return;
-    }
-    setIsAdsTxt(false);
-
-    // Check direct real URL paths: e.g. /compress-pdf, /image-resizer, /pdf-merge
     if (!toolSlug) {
-      const trimmed = pathname.replace(/^\/+|\/+$/g, '');
+      const trimmed = cleanPath.replace(/^\/+|\/+$/g, '');
       if (trimmed && !trimmed.includes('/')) {
         toolSlug = trimmed;
       }
+    }
+    if (!toolSlug && cleanPath === '/' && hash && hash !== 'dashboard') {
+      toolSlug = hash;
     }
 
     if (toolSlug) {
       const normalizedSlug = toolSlug === 'loan-emi' ? 'emi-calculator' : toolSlug;
       const found = getToolBySlugDynamic(normalizedSlug);
       if (found) {
-        resetAllViews();
-        setActiveTool(found);
-        setNotFoundSlug(null);
-        setSelectedCategory(null);
-        return;
-      } else {
-        resetAllViews();
-        setNotFoundSlug(toolSlug);
-        setActiveTool(null);
-        setSelectedCategory(null);
-        return;
+        const canonicalPath = found.category === 'calculator'
+          ? `/calculators/${found.slug}`
+          : `/tools/${found.slug}`;
+        return { type: 'tool', tool: found, canonicalPath };
       }
+      return { type: 'notFound', slug: toolSlug };
     }
 
-    // Default: home
-    resetAllViews();
-    setActiveTool(null);
-    setNotFoundSlug(null);
-    setSelectedCategory(null);
-  }, [location.pathname, location.search, getToolBySlugDynamic, categories]);
+    return { type: 'home', selectedCategory: null };
+  }, [location.pathname, location.search, location.hash, getToolBySlugDynamic, categories]);
 
-  // Synchronize route whenever React Router location changes
+  const activeTool = routeView.type === 'tool' ? routeView.tool : null;
+  const notFoundSlug = routeView.type === 'notFound' ? routeView.slug : null;
+  const selectedCategory = routeView.type === 'home' ? routeView.selectedCategory : null;
+  const adminPanelOpen = routeView.type === 'admin';
+  const privacyPolicyOpen = routeView.type === 'privacy';
+  const aboutOpen = routeView.type === 'about';
+  const contactOpen = routeView.type === 'contact';
+  const termsOpen = routeView.type === 'terms';
+  const disclaimerOpen = routeView.type === 'disclaimer';
+  const blogListOpen = routeView.type === 'blogList';
+  const activeBlogSlug = routeView.type === 'blogPost' ? routeView.slug : null;
+  const isAdsTxt = routeView.type === 'adsTxt';
+
+  // Open dashboard drawer when dashboard route/query is visited directly
   useEffect(() => {
-    resolveRoute();
+    const searchParams = new URLSearchParams(location.search);
+    const hash = location.hash.replace(/^#\/?/, '');
+    if (
+      location.pathname.includes('/dashboard') ||
+      location.pathname.includes('/my-hub') ||
+      searchParams.get('tab') === 'dashboard' ||
+      searchParams.get('page') === 'dashboard' ||
+      hash === 'dashboard'
+    ) {
+      setDashboardOpen(true);
+    }
+  }, [location.pathname, location.search, location.hash]);
+
+  // One-way canonical URL normalization (only normalizes aliases/casing/trailing slashes, never fights Back/Forward)
+  useEffect(() => {
+    if (routeView.canonicalPath && location.pathname !== routeView.canonicalPath) {
+      navigate(routeView.canonicalPath, { replace: true });
+    }
+  }, [routeView.canonicalPath, location.pathname, navigate]);
+
+  // Smooth scroll to top when switching pages/routes
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [resolveRoute]);
+  }, [location.pathname]);
 
   // Derive SEO metadata for the current view when not in an active tool (ToolView provides its own)
   const activeSEOConfig = useMemo(() => {
@@ -375,218 +293,62 @@ function AppContent() {
     return getHomeSEOConfig();
   }, [adminPanelOpen, selectedCategory, privacyPolicyOpen]);
 
-  // Sync active view with URL via React Router navigate
-  useEffect(() => {
-    if (activeTool) {
-      const targetPath = activeTool.category === 'calculator'
-        ? `/calculators/${activeTool.slug}`
-        : `/tools/${activeTool.slug}`;
-      if (location.pathname !== targetPath && location.pathname !== `/${activeTool.slug}`) {
-        navigate(targetPath, { replace: true });
-      }
-    } else if (aboutOpen) {
-      if (location.pathname !== '/about') {
-        navigate('/about', { replace: true });
-      }
-    } else if (contactOpen) {
-      if (location.pathname !== '/contact') {
-        navigate('/contact', { replace: true });
-      }
-    } else if (termsOpen) {
-      if (location.pathname !== '/terms') {
-        navigate('/terms', { replace: true });
-      }
-    } else if (disclaimerOpen) {
-      if (location.pathname !== '/disclaimer') {
-        navigate('/disclaimer', { replace: true });
-      }
-    } else if (activeBlogSlug) {
-      const blogPath = `/blog/${activeBlogSlug}`;
-      if (location.pathname !== blogPath) {
-        navigate(blogPath, { replace: true });
-      }
-    } else if (blogListOpen) {
-      if (location.pathname !== '/blog') {
-        navigate('/blog', { replace: true });
-      }
-    } else if (privacyPolicyOpen) {
-      if (location.pathname !== '/privacy-policy') {
-        navigate('/privacy-policy', { replace: true });
-      }
-    } else if (adminPanelOpen) {
-      if (location.pathname !== '/admin') {
-        navigate('/admin', { replace: true });
-      }
-    } else if (selectedCategory) {
-      const catPath = `/category/${selectedCategory}`;
-      if (location.pathname !== catPath) {
-        navigate(catPath, { replace: true });
-      }
-    }
-  }, [
-    activeTool, 
-    aboutOpen, 
-    contactOpen, 
-    termsOpen, 
-    disclaimerOpen, 
-    activeBlogSlug, 
-    blogListOpen, 
-    adminPanelOpen, 
-    selectedCategory, 
-    notFoundSlug, 
-    privacyPolicyOpen, 
-    location.pathname, 
-    navigate
-  ]);
-
   const handleGoHome = useCallback(() => {
-    setActiveTool(null);
-    setSelectedCategory(null);
-    setNotFoundSlug(null);
     setMemberOnlyFilter(false);
-    setAdminPanelOpen(false);
-    setPrivacyPolicyOpen(false);
-    setAboutOpen(false);
-    setContactOpen(false);
-    setTermsOpen(false);
-    setDisclaimerOpen(false);
-    setBlogListOpen(false);
-    setActiveBlogSlug(null);
+    setDashboardOpen(false);
     navigate('/');
   }, [navigate]);
 
   const handleOpenPrivacyPolicy = useCallback(() => {
-    setPrivacyPolicyOpen(true);
-    setAboutOpen(false);
-    setContactOpen(false);
-    setTermsOpen(false);
-    setDisclaimerOpen(false);
-    setBlogListOpen(false);
-    setActiveBlogSlug(null);
-    setActiveTool(null);
-    setSelectedCategory(null);
-    setNotFoundSlug(null);
-    setAdminPanelOpen(false);
+    setDashboardOpen(false);
     navigate('/privacy-policy');
   }, [navigate]);
 
   const handleOpenAbout = useCallback(() => {
-    setAboutOpen(true);
-    setPrivacyPolicyOpen(false);
-    setContactOpen(false);
-    setTermsOpen(false);
-    setDisclaimerOpen(false);
-    setBlogListOpen(false);
-    setActiveBlogSlug(null);
-    setActiveTool(null);
-    setSelectedCategory(null);
-    setNotFoundSlug(null);
-    setAdminPanelOpen(false);
+    setDashboardOpen(false);
     navigate('/about');
   }, [navigate]);
 
   const handleOpenContact = useCallback(() => {
-    setContactOpen(true);
-    setAboutOpen(false);
-    setPrivacyPolicyOpen(false);
-    setTermsOpen(false);
-    setDisclaimerOpen(false);
-    setBlogListOpen(false);
-    setActiveBlogSlug(null);
-    setActiveTool(null);
-    setSelectedCategory(null);
-    setNotFoundSlug(null);
-    setAdminPanelOpen(false);
+    setDashboardOpen(false);
     navigate('/contact');
   }, [navigate]);
 
   const handleOpenTerms = useCallback(() => {
-    setTermsOpen(true);
-    setAboutOpen(false);
-    setContactOpen(false);
-    setPrivacyPolicyOpen(false);
-    setDisclaimerOpen(false);
-    setBlogListOpen(false);
-    setActiveBlogSlug(null);
-    setActiveTool(null);
-    setSelectedCategory(null);
-    setNotFoundSlug(null);
-    setAdminPanelOpen(false);
+    setDashboardOpen(false);
     navigate('/terms');
   }, [navigate]);
 
   const handleOpenDisclaimer = useCallback(() => {
-    setDisclaimerOpen(true);
-    setAboutOpen(false);
-    setContactOpen(false);
-    setPrivacyPolicyOpen(false);
-    setTermsOpen(false);
-    setBlogListOpen(false);
-    setActiveBlogSlug(null);
-    setActiveTool(null);
-    setSelectedCategory(null);
-    setNotFoundSlug(null);
-    setAdminPanelOpen(false);
+    setDashboardOpen(false);
     navigate('/disclaimer');
   }, [navigate]);
 
   const handleOpenBlog = useCallback(() => {
-    setBlogListOpen(true);
-    setActiveBlogSlug(null);
-    setAboutOpen(false);
-    setContactOpen(false);
-    setPrivacyPolicyOpen(false);
-    setTermsOpen(false);
-    setDisclaimerOpen(false);
-    setActiveTool(null);
-    setSelectedCategory(null);
-    setNotFoundSlug(null);
-    setAdminPanelOpen(false);
+    setDashboardOpen(false);
     navigate('/blog');
   }, [navigate]);
 
   const handleOpenAdmin = useCallback(() => {
-    setAdminPanelOpen(true);
-    setActiveTool(null);
-    setSelectedCategory(null);
-    setNotFoundSlug(null);
-    setPrivacyPolicyOpen(false);
+    setDashboardOpen(false);
     navigate('/admin');
   }, [navigate]);
 
-  const clearSecondaryViews = useCallback(() => {
-    setAdminPanelOpen(false);
-    setPrivacyPolicyOpen(false);
-    setAboutOpen(false);
-    setContactOpen(false);
-    setTermsOpen(false);
-    setDisclaimerOpen(false);
-    setBlogListOpen(false);
-    setActiveBlogSlug(null);
-    setDashboardOpen(false);
-    setIsAdsTxt(false);
-  }, []);
-
   const handleSelectTool = useCallback((tool: ToolItem) => {
     recordToolClick(tool.id);
-    clearSecondaryViews();
-    setActiveTool(tool);
-    setNotFoundSlug(null);
+    setDashboardOpen(false);
     const canonicalPath = tool.category === 'calculator' ? `/calculators/${tool.slug}` : `/tools/${tool.slug}`;
     navigate(canonicalPath);
-  }, [clearSecondaryViews, navigate]);
+  }, [navigate]);
 
   const handleSelectCategory = useCallback((catId: string | null) => {
-    clearSecondaryViews();
-    setSelectedCategory(catId);
-    setActiveTool(null);
-    setNotFoundSlug(null);
+    setDashboardOpen(false);
     if (catId) {
       navigate(`/category/${catId}`);
     } else {
       navigate('/');
     }
-  }, [clearSecondaryViews, navigate]);
+  }, [navigate]);
 
   // Global Keyboard Shortcuts (Cmd+K or Ctrl+K for search, ? for cheat sheet, Esc to close)
   useEffect(() => {
@@ -716,7 +478,7 @@ function AppContent() {
           onOpenSearch={() => setSearchModalOpen(true)}
           onOpenFavorites={() => setFavoritesDrawerOpen(true)}
           onOpenAuth={() => setAuthModalOpen(true)}
-          onOpenAdmin={() => setAdminPanelOpen(true)}
+          onOpenAdmin={handleOpenAdmin}
           onOpenDashboard={() => setDashboardOpen(true)}
           onOpenProfile={() => setUserProfileModalOpen(true)}
           onOpenHelp={() => setCheatSheetOpen(true)}
@@ -948,7 +710,7 @@ function AppContent() {
             {/* Footer */}
             <Footer
               onSelectCategory={handleSelectCategory}
-              onOpenAdmin={() => setAdminPanelOpen(true)}
+              onOpenAdmin={handleOpenAdmin}
               onOpenHelp={() => setCheatSheetOpen(true)}
               onOpenPrivacyPolicy={handleOpenPrivacyPolicy}
               onOpenAbout={handleOpenAbout}
@@ -1008,7 +770,7 @@ function AppContent() {
               isOpen={userProfileModalOpen}
               onClose={() => setUserProfileModalOpen(false)}
               onSelectTool={handleSelectTool}
-              onOpenAdmin={() => setAdminPanelOpen(true)}
+              onOpenAdmin={handleOpenAdmin}
             />
           </Suspense>
         )}
@@ -1070,16 +832,14 @@ function AppContent() {
 
 export default function App() {
   return (
-    <HelmetProvider>
-      <BrowserRouter>
-        <AuthProvider>
-          <ThemeProvider>
-            <ToolsProvider>
-              <AppContent />
-            </ToolsProvider>
-          </ThemeProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </HelmetProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <ThemeProvider>
+          <ToolsProvider>
+            <AppContent />
+          </ToolsProvider>
+        </ThemeProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

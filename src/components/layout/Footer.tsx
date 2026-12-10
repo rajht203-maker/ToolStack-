@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CATEGORIES, PLATFORM_STATS } from '../../data/toolsData';
 import { Wrench, Shield, Lock, Zap, Heart } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -28,6 +29,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenDisclaimer,
   onOpenBlog
 }) => {
+  const navigate = useNavigate();
   const { isAdmin } = useAuth();
   const { tools, disabledTools } = useTools();
   const activeCount = React.useMemo(
@@ -69,8 +71,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/tools/pdf-merge');
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate('/tools/pdf-merge');
                     }
                   }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-block"
@@ -84,8 +85,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/tools/image-compressor');
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate('/tools/image-compressor');
                     }
                   }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-block"
@@ -99,8 +99,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/tools/qr-generator');
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate('/tools/qr-generator');
                     }
                   }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-block"
@@ -114,8 +113,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/tools/word-counter');
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate('/tools/word-counter');
                     }
                   }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-block"
@@ -138,8 +136,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/tools/json-formatter');
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate('/tools/json-formatter');
                     }
                   }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-block"
@@ -153,8 +150,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/tools/base64-encoder');
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate('/tools/base64-encoder');
                     }
                   }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-block"
@@ -168,8 +164,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/calculators/emi-calculator');
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate('/calculators/emi-calculator');
                     }
                   }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-block"
@@ -183,8 +178,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      window.history.pushState({}, '', '/calculators/gst-calculator');
-                      window.dispatchEvent(new PopStateEvent('popstate'));
+                      navigate('/calculators/gst-calculator');
                     }
                   }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors inline-block"
